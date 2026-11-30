@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   update:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # مثبّت: نسخة poppler هنا (24.02) هي اللي اختُبر عليها المحلل
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
