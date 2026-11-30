@@ -194,12 +194,12 @@
       const f = ups[0], n = f.jdn - t.jdn, big = daysBig(n, f.ev);
       const nowYear = H.jdnToGreg(t.jdn).y;
       html += '<section class="hero" aria-label="المناسبة القادمة">' +
-        '<div class="big"><span class="n">' + big[0] + '</span>' + (big[1] ? '<span class="u">' + big[1] + '</span>' : '') + '</div>' +
-        '<div class="ot ' + typeClass(f.ev.type) + '"><i class="dot"></i><span>' + f.ev.title + '</span></div>' +
+        '<div class="cnt' + (big[1] ? '' : ' word') + '"><span class="n">' + big[0] + '</span>' + (big[1] ? '<span class="u">' + big[1] + '</span>' : '') + '</div>' +
+        '<div class="txt"><div class="ot ' + typeClass(f.ev.type) + '"><i class="dot"></i><span>' + f.ev.title + '</span></div>' +
         '<div class="os">' + ar(f.h.d) + ' ' + H.HIJRI_MONTHS[f.h.m - 1] + ' · ' + fmtG(f.jdn, true, H.jdnToGreg(f.jdn).y !== nowYear) + '</div>' +
         (f.ev.note ? '<div class="os">' + f.ev.note + '</div>' : '') +
         (f.ev.night ? '<div class="os">ليلة: تبدأ عند مغرب اليوم السابق لهذا التاريخ</div>' : '') +
-        '</section>';
+        '</div></section>';
     }
 
     html += '<div class="npline" id="npLine"></div>' +
