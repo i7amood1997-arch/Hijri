@@ -39,6 +39,17 @@ function weekdayOf(t) {
 }
 
 /** يستخرج رقم اليوم الميلادي ويوم الأسبوع لأول صف (اليوم ١ من الشهر الهجري). */
+// عيّنة تشخيصية تُطبع عند فشل القراءة (تساعد في فهم اختلاف بيئة التشغيل)
+function diag(file, text) {
+  const crypto = require('crypto');
+  const buf = fs.readFileSync(file);
+  const lines = norm(text).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+  const at = lines.findIndex(function (l) { return l === '1'; });
+  const around = at < 0 ? '(لا يوجد سطر "1")' : JSON.stringify(lines.slice(Math.max(0, at - 2), at + 5));
+  return 'diag: bytes=' + buf.length + ' sha1=' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10) +
+    ' header=' + JSON.stringify(buf.slice(0, 8).toString('latin1')) + ' lines=' + lines.length + ' around1=' + around;
+}
+
 function parseFirstDay(text) {
   const lines = norm(text).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
   for (let i = 0; i < lines.length - 2; i++) {
@@ -103,8 +114,8 @@ function fetchPdf(file) {
   if (code !== '200') throw new Error('HTTP ' + code + ' ' + file);
   return tmp;
 }
-const pdfText = function (f) { return execFileSync('pdftotext', ['-raw', f, '-'], { encoding: 'utf8' }); };
-const pdfBbox = function (f) { return execFileSync('pdftotext', ['-bbox', f, '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); };
+const pdfText = function (f) { return execFileSync('pdftotext', ['-enc', 'UTF-8', '-raw', f, '-'], { encoding: 'utf8' }); };
+const pdfBbox = function (f) { return execFileSync('pdftotext', ['-enc', 'UTF-8', '-bbox', f, '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); };
 
 function currentData() { delete require.cache[require.resolve(DATA)]; return require(DATA); }
 
@@ -142,7 +153,6 @@ async function main() {
   const salih = Object.assign({}, cur.SALIH);
   const keys = sortKeys(table).map(function (k) { return k.split('-').map(Number); });
   let [y, m] = keys[keys.length - 1];
-  const last = y + '-' + m;
   // آخر شهر معروف + ثلاثة شهور بعده + أي شهر معروف ينقصه عمود الأيام الصالحة
   const todo = [[y, m]];
   for (let i = 0; i < 3; i++) { const n = H.nextYM(y, m); y = n[0]; m = n[1]; todo.push([y, m]); }
@@ -151,7 +161,7 @@ async function main() {
   let changed = false, hardFail = false;
   for (const [hy, hm] of todo) {
     const key = hy + '-' + hm, file = String(hy) + String(hm).padStart(2, '0');
-    const critical = !table[key] || key === last;   // الشهور القديمة: الأخطاء تحذير فقط
+    const critical = !table[key];   // الشهر الجديد فقط: فشل قراءته يوقف التشغيل ويصلك تنبيه. الشهور المعروفة: تحذير فقط
     const pdf = fetchPdf(file);
     if (!pdf) { console.log(key + ': لم يُنشر بعد'); continue; }
     try {
@@ -163,6 +173,7 @@ async function main() {
       } else console.log(key + ': بداية الشهر بلا تغيير (' + date.join('-') + ')');
     } catch (e) {
       console.error(key + ': ' + (critical ? 'خطأ' : 'تحذير') + ' في قراءة بداية الشهر: ' + e.message);
+      try { console.error('  ' + diag(pdf, pdfText(pdf))); } catch (e2) { console.error('  diag failed: ' + e2.message); }
       if (critical) hardFail = true;
     }
     try {
