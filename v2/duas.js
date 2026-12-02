@@ -1,32 +1,75 @@
 /* فهرس الأدعية والزيارات.
- * src: ملف JSON (مصفوفة أسطر) داخل v2/. إذا كان null فالنص لم يُضف بعد.
- * لا يُضاف نص إلا من مصدر موثوق، ويُذكر المصدر في source.
- * suggest(c): متى يُقترح في شاشة «اليوم». c = { wd (0 الأحد … 6 السبت), m, d (اليوم الهجري) }
+ * المصدر: حقيبة المؤمن (hmomen.com) — تطبيق العتبة العباسية المقدسة.
+ * النصوص في v2/duas/<id>.json (مصفوفة فقرات).
+ * when: متى يُقرأ (فارغ إذا لم نتأكد).
+ * suggest(c): متى يُقترح في «اليوم». c = { wd (0 الأحد … 6 السبت), m, d, titles: [عناوين مناسبات اليوم] }
+ * imam: كلمة تُطابَق مع مناسبات اليوم (ولادة/وفاة) لاقتراح الزيارة.
  */
 (function (root) {
   'use strict';
+  const SRC = 'حقيبة المؤمن (hmomen.com)';
+  const D = function (id, title, when, suggest) { return { id: id, kind: 'dua', title: title, when: when || '', suggest: suggest || null }; };
+  const Z = function (id, title, when, imam, suggest) { return { id: id, kind: 'ziyara', title: title, when: when || '', imam: imam || null, suggest: suggest || null }; };
+  const ramadan = function (c) { return c.m === 9; };
+
   const LIST = [
-    { id: 'nudba', kind: 'dua', title: 'دعاء الندبة', when: 'يوم الجمعة، والأعياد الأربعة',
-      src: 'nudba.json', source: 'duas.org',
-      suggest: function (c) { return c.wd === 5 || (c.m === 10 && c.d === 1) || (c.m === 12 && (c.d === 10 || c.d === 18)); } },
-    { id: 'kumayl', kind: 'dua', title: 'دعاء كميل', when: 'ليلة الجمعة (مساء الخميس)، وليلة النصف من شعبان',
-      src: null, suggest: function (c) { return c.wd === 4 || (c.m === 8 && c.d === 14); } },
-    { id: 'iftitah', kind: 'dua', title: 'دعاء الافتتاح', when: 'كل ليلة من ليالي شهر رمضان',
-      src: null, suggest: function (c) { return c.m === 9; } },
-    { id: 'arafa', kind: 'dua', title: 'دعاء الإمام الحسين (ع) يوم عرفة', when: 'يوم عرفة (9 ذو الحجة)',
-      src: null, suggest: function (c) { return c.m === 12 && c.d === 9; } },
-    { id: 'ahd', kind: 'dua', title: 'دعاء العهد', when: 'بعد صلاة الصبح', src: null },
-    { id: 'tawassul', kind: 'dua', title: 'دعاء التوسل', when: 'في كل وقت', src: null },
-    { id: 'faraj', kind: 'dua', title: 'دعاء الفرج', when: 'في كل وقت', src: null },
-    { id: 'ashura', kind: 'ziyara', title: 'زيارة عاشوراء', when: 'يوم عاشوراء، وتُقرأ في كل يوم',
-      src: null, suggest: function (c) { return c.m === 1 && c.d <= 10; } },
-    { id: 'arbaeen', kind: 'ziyara', title: 'زيارة الأربعين', when: 'يوم الأربعين (20 صفر)',
-      src: null, suggest: function (c) { return c.m === 2 && c.d === 20; } },
-    { id: 'aminallah', kind: 'ziyara', title: 'زيارة أمين الله', when: 'في زيارة أمير المؤمنين (ع)، ويوم الغدير',
-      src: null, suggest: function (c) { return c.m === 12 && c.d === 18; } },
-    { id: 'warith', kind: 'ziyara', title: 'زيارة وارث', when: 'في زيارة الإمام الحسين (ع)', src: null },
-    { id: 'jamia', kind: 'ziyara', title: 'الزيارة الجامعة الكبيرة', when: 'في زيارة كل الأئمة (ع)', src: null }
+    D('dua_8', 'دعاء كميل', 'ليلة الجمعة (مساء الخميس)، وليلة النصف من شعبان', function (c) { return c.wd === 4 || (c.m === 8 && c.d === 14); }),
+    D('dua_19', 'دعاء الندبة', 'يوم الجمعة، والأعياد الأربعة', function (c) { return c.wd === 5 || (c.m === 10 && c.d === 1) || (c.m === 12 && (c.d === 10 || c.d === 18)); }),
+    D('dua_10', 'دعاء السمات', 'آخر ساعة من نهار الجمعة', function (c) { return c.wd === 5; }),
+    D('dua_21', 'دعاء الصباح', 'بعد صلاة الصبح'),
+    D('dua_23', 'دعاء العهد', 'بعد صلاة الصبح'),
+    D('dua_18', 'دعاء التوسل', 'في كل وقت'),
+    D('dua_24', 'دعاء الافتتاح', 'كل ليلة من ليالي شهر رمضان', ramadan),
+    D('dua_22', 'دعاء أبي حمزة الثمالي', 'أسحار شهر رمضان', ramadan),
+    D('dua_25', 'دعاء البهاء (دعاء السحر)', 'أسحار شهر رمضان', ramadan),
+    D('dua_26', 'دعاء يا مفزعي عند كربتي', 'أسحار شهر رمضان'),
+    D('dua_27', 'دعاء يا عدتي في كربتي', 'أسحار شهر رمضان'),
+    D('dua_13', 'دعاء المجير', 'الأيام البيض من شهر رمضان', function (c) { return c.m === 9 && c.d >= 13 && c.d <= 15; }),
+    D('dua_15', 'دعاء الجوشن الكبير', 'ليالي القدر', function (c) { return c.m === 9 && c.d >= 18 && c.d <= 23; }),
+    D('dua_16', 'دعاء الجوشن الصغير'),
+    D('dua_289', 'دعاء أم داوود', 'الأيام البيض من شهر رجب', function (c) { return c.m === 7 && c.d >= 13 && c.d <= 15; }),
+    D('dua_28', 'حديث الكساء'),
+    D('dua_280', 'دعاء علقمة', 'بعد زيارة عاشوراء'),
+    D('dua_9', 'دعاء العشرات'),
+    D('dua_11', 'دعاء المشلول'),
+    D('dua_12', 'دعاء يستشير'),
+    D('dua_14', 'دعاء العديلة'),
+    D('dua_17', 'دعاء القاموس'),
+    D('dua_20', 'دعاء أهل الثغور'),
+    D('dua_29', 'الدعاء في زمن الغيبة'),
+    D('dua_288', 'دعاء الحزين'),
+    D('dua_30', 'الدعاء عند السفر', 'عند السفر'),
+    D('dua_170', 'دعاء زيارة القبور', 'عند زيارة المقابر'),
+
+    Z('zyarat_71', 'زيارة عاشوراء', 'يوم عاشوراء، وتُقرأ في كل يوم', null, function (c) { return c.m === 1 && c.d <= 10; }),
+    Z('zyarat_63', 'زيارة وارث', 'زيارة الإمام الحسين (ع)', 'الحسين'),
+    Z('zyarat_312', 'زيارة الأربعين', 'يوم الأربعين (20 صفر)', null, function (c) { return c.m === 2 && c.d === 20; }),
+    Z('zyarat_313', 'زيارة الناحية المقدسة', 'زيارة الإمام الحسين (ع)'),
+    Z('zyarat_61', 'زيارة أمين الله', 'زيارة أمير المؤمنين (ع)، ويوم الغدير', 'أمير المؤمنين', function (c) { return c.m === 12 && c.d === 18; }),
+    Z('zyarat_278', 'الزيارة الجامعة الكبيرة', 'لكل الأئمة (ع)'),
+    Z('zyarat_60', 'زيارة النبي الأكرم (ص)', '', 'النبي'),
+    Z('zyarat_72', 'زيارة السيدة فاطمة الزهراء (ع)', '', 'فاطمة الزهراء'),
+    Z('zyarat_64', 'زيارة أبي الفضل العباس (ع)', '', 'العباس'),
+    Z('zyarat_62', 'زيارة أئمة البقيع (ع)', '', 'البقيع'),
+    Z('zyarat_65', 'زيارة الإمام موسى الكاظم (ع)', '', 'الكاظم'),
+    Z('zyarat_67', 'زيارة الإمام علي الرضا (ع)', '', 'الرضا'),
+    Z('zyarat_66', 'زيارة الإمام محمد الجواد (ع)', '', 'الجواد'),
+    Z('zyarat_68', 'زيارة الإمام علي الهادي (ع)', '', 'الهادي'),
+    Z('zyarat_69', 'زيارة الإمام الحسن العسكري (ع)', '', 'العسكري'),
+    Z('zyarat_70', 'زيارة آل ياسين', 'زيارة الإمام المهدي (عج)', 'المهدي'),
+    Z('zyarat_279', 'زيارة السيدة زينب (ع)', '', 'زينب'),
+    Z('zyarat_106', 'زيارة أم البنين (ع)')
   ];
+  LIST.forEach(function (x) { x.src = 'duas/' + x.id + '.json'; x.source = SRC; });
+
+  // هل يُقترح اليوم؟ (قاعدة خاصة، أو زيارة صاحب مناسبة اليوم)
+  function suggested(x, c) {
+    if (x.suggest && x.suggest(c)) return true;
+    if (x.imam && c.titles && c.titles.some(function (t) { return t.indexOf(x.imam) >= 0; })) return true;
+    return false;
+  }
+
   root.DUAS = LIST;
-  if (typeof module !== 'undefined' && module.exports) module.exports = LIST;
+  root.DUAS_SUGGESTED = suggested;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { LIST: LIST, suggested: suggested };
 })(typeof window !== 'undefined' ? window : globalThis);

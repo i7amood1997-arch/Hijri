@@ -382,10 +382,10 @@
         '<span class="ic soft">' + ic('clock') + '</span><div class="tx"><div class="n"><span id="npName"></span><b id="npTime"></b></div><div class="s" id="npRel"></div></div>' + ic('fwd', 'chev') + '</button>';
 
       // لليوم: أعمال قابلة للفتح
-      const c = { wd: wd, m: h.m, d: h.d };
-      const sug = DUAS.filter(function (x) { return x.suggest && x.suggest(c); });
+      const c = { wd: wd, m: h.m, d: h.d, titles: E.on(h.m, h.d, hj.monthLength(h.y, h.m)).map(function (e) { return e.title; }) };
+      const sug = DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); }).slice(0, 4);
       const rows = sug.map(function (x) {
-        return '<button class="row" data-a="dua" data-id="' + x.id + '"><span class="ic">' + ic('book') + '</span><div class="tx"><div class="t">' + x.title + '</div><div class="s">' + x.when + '</div></div>' + ic('fwd', 'chev') + '</button>';
+        return '<button class="row" data-a="dua" data-id="' + x.id + '"><span class="ic">' + ic(x.kind === 'ziyara' ? 'star' : 'book') + '</span><div class="tx"><div class="t">' + x.title + '</div>' + (x.when ? '<div class="s">' + x.when + '</div>' : '') + '</div>' + ic('fwd', 'chev') + '</button>';
       });
       rows.push('<button class="row" data-a="tasbih"><span class="ic">' + ic('beads') + '</span><div class="tx"><div class="t">تسبيح الزهراء (ع)</div><div class="s">بعد كل صلاة</div></div>' + ic('fwd', 'chev') + '</button>');
       const notes = [];
@@ -535,8 +535,8 @@
   SCREENS.duas = {
     title: 'الأدعية والزيارات',
     render: function () {
-      const t = now(), h = hj.fromJdn(t.jdn), c = { wd: H.weekday(t.jdn), m: h.m, d: h.d };
-      const sug = DUAS.filter(function (x) { return x.suggest && x.suggest(c); });
+      const t = now(), h = hj.fromJdn(t.jdn), c = { wd: H.weekday(t.jdn), m: h.m, d: h.d, titles: E.on(h.m, h.d, hj.monthLength(h.y, h.m)).map(function (e) { return e.title; }) };
+      const sug = DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); });
       let html = '';
       if (sug.length) html += '<div class="sec-h">مقترح لليوم</div><div class="group">' + sug.map(duaRow).join('') + '</div>';
       html += '<div class="sec-h">الأدعية</div><div class="group">' + DUAS.filter(function (x) { return x.kind === 'dua'; }).map(duaRow).join('') + '</div>';
@@ -557,7 +557,14 @@
     mount: function (el, p) {
       const d = DUAS.filter(function (x) { return x.id === p.id; })[0];
       const box = $('#reader', el); if (!d || !d.src || !box) return;
-      const show = function (lines) { box.innerHTML = lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '<div class="src">المصدر: ' + esc(d.source || '') + '</div>'; };
+      // الفقرة قليلة التشكيل = تعليمات أو رواية (تُعرض بخط أصغر)
+      const isNote = function (l) {
+        const letters = (l.match(/[\u0621-\u064A]/g) || []).length, marks = (l.match(/[\u064B-\u0652]/g) || []).length;
+        return letters > 0 && marks / letters < 0.25;
+      };
+      const show = function (lines) {
+        box.innerHTML = lines.map(function (l) { return '<p' + (isNote(l) ? ' class="ins"' : '') + '>' + esc(l) + '</p>'; }).join('') + '<div class="src">المصدر: ' + esc(d.source || '') + '</div>';
+      };
       if (duaCache[d.id]) { show(duaCache[d.id]); return; }
       fetch(d.src).then(function (r) { return r.json(); }).then(function (lines) { duaCache[d.id] = lines; show(lines); })
         .catch(function () { box.innerHTML = '<div class="empty"><b>تعذّر تحميل النص</b>تأكد من الاتصال وافتح الدعاء مرة ثانية. بعد أول فتح يشتغل بدون إنترنت.</div>'; });
@@ -796,6 +803,7 @@
       title: 'تقويم الهادي', sub: 'نسخة تجريبية من الواجهة الجديدة',
       html: '<p class="note" style="margin-top:12px">تقويم هجري شيعي على تقويم حوزة الهدى (البحرين). المواقيت تُحسب على الجهاز بدون إنترنت وفق المذهب الجعفري، والشهور تتحدث تلقائياً عند نزول تقويم الحوزة.</p>' +
         '<p class="note">الحسابات للاستئناس؛ يُرجى الرجوع لمكتب مرجعك عند الاحتياط، خاصة في بدايات الشهور والأعياد.</p>' +
+        '<p class="note">نصوص الأدعية والزيارات من «حقيبة المؤمن» (hmomen.com) التابع للعتبة العباسية المقدسة.</p>' +
         '<p class="note">الخطوط: فازير وأميري (رخصة SIL المفتوحة).</p>'
     });
   }

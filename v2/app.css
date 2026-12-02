@@ -185,7 +185,8 @@ select.sel { background: transparent; border: 0; color: var(--muted); font-size:
 
 /* ---------- الأدعية ---------- */
 .reader { padding: 8px 22px 40px; font-family: "Amiri", "Noto Naskh Arabic", serif; text-align: center; -webkit-user-select: text; user-select: text; }
-.reader p { margin: 0 0 .55em; line-height: 2.05; }
+.reader p { margin: 0 0 .9em; line-height: 2.1; text-align: justify; text-align-last: center; }
+.reader p.ins { font-family: "Vazirmatn", sans-serif; font-size: .58em; color: var(--muted); line-height: 1.8; text-align: center; }
 .reader .src { font-family: "Vazirmatn", sans-serif; font-size: 12.5px; color: var(--muted); margin-top: 28px; }
 
 /* ---------- القبلة ---------- */
