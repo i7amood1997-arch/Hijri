@@ -15,13 +15,13 @@
   const LDEF = {
     tasbih: { mode: 'zahra', z: 0, free: 0, target: 33 },
     fontSize: 26,
-    notify: { prayers: ['fajr', 'dhuhr', 'maghrib'], days: 30, occ: true, occWhen: 'eve' }
+    notify: { enabled: false, server: '', prayers: ['fajr', 'dhuhr', 'maghrib'], occ: true, leads: [0, 1440], lastSync: 0, until: null }
   };
   function readJSON(k) { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } }
   function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
   let st = (function () { const s = readJSON(KEY); return Object.assign({}, DEFAULTS, s, { overrides: s.overrides || {}, adj: s.adj || {} }); })();
   let lo = (function () { const s = readJSON(LKEY); return { tasbih: Object.assign({}, LDEF.tasbih, s.tasbih), fontSize: s.fontSize || LDEF.fontSize, notify: Object.assign({}, LDEF.notify, s.notify) }; })();
-  const save = function () { writeJSON(KEY, st); };
+  const save = function () { writeJSON(KEY, st); scheduleSync(); };
   const saveLo = function () { writeJSON(LKEY, lo); };
 
   /* =========================================================
@@ -328,7 +328,7 @@
       title: 'مواقيت اليوم', sub: fmtH(hj.fromJdn(t.jdn)) + ' · ' + esc(st.name),
       html: timesGrid(t.jdn, true) +
         '<p class="note">' + (st.source === 'hawza' ? 'على تقويم حوزة الهدى (البحرين). منتصف الليل بين الغروب والشروق، ويُحتاط ' + ar(3) + ' دقائق بعد وقت الفجر.' : 'حسب المذهب الجعفري: الفجر ' + ar(16) + '°، والمغرب بعد ذهاب الحمرة المشرقية.') + '</p>' +
-        '<button class="btn ghost" data-a="goNotify">' + 'تنبيهات المواقيت في تقويم الجوال' + '</button>'
+        '<button class="btn ghost" data-a="goNotify">تنبيهات الأذان</button>'
     });
   }
   function occSheet(item) {
@@ -619,7 +619,7 @@
       return '<div class="sec-h">الأدوات</div><div class="group">' +
         row('qibla', 'compass', 'القبلة', 'اتجاه القبلة من موقعك') +
         row('tasbih', 'beads', 'المسبحة', 'تسبيح الزهراء (ع) وعدّاد حر') +
-        row('notify', 'bell', 'التنبيهات', 'المواقيت والمناسبات في تقويم الجوال') +
+        row('notify', 'bell', 'التنبيهات', 'الأذان والمناسبات') +
         '</div><div class="sec-h">التطبيق</div><div class="group">' +
         row('settings', 'gear', 'الإعدادات', 'المرجع، المدينة، الأرقام، المواقيت') +
         row('about', 'info', 'عن التطبيق', '') + '</div>';
@@ -741,78 +741,148 @@
     }
   };
 
-  /* ---------- التنبيهات (تقويم الجوال) ---------- */
+  /* ---------- التنبيهات (Web Push عبر خادم الهادي) ---------- */
+  const DEPLOY_URL = 'https://deploy.workers.cloudflare.com/?url=https://github.com/i7amood1997-arch/Hijri';
+  const PRESET_LEADS = [[0, 'عند دخولها'], [180, 'قبلها بـ3 ساعات'], [1440, 'قبلها بيوم'], [2880, 'قبلها بيومين'], [10080, 'قبلها بأسبوع']];
+  const UNIT_G = { h: ['ساعة', 'ساعتين', 'ساعات', 'ساعة'], d: ['يوم', 'يومين', 'أيام', 'يوماً'] };   // بعد حرف جر
+  function leadText(min) { return min % 1440 === 0 ? plural(min / 1440, UNIT_G.d) : plural(Math.round(min / 60), UNIT_G.h); }
+  function leadLabel(min) { const p = PRESET_LEADS.filter(function (x) { return x[0] === min; })[0]; return p ? p[1] : 'قبلها بـ' + leadText(min); }
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+  const isStandalone = function () { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); };
+  const pushSupported = function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; };
+  function cleanServer(u) { u = String(u || '').trim().replace(/\/+$/, ''); return /^https:\/\/[^\s/]+/.test(u) || /^http:\/\/localhost(:\d+)?$/.test(u) ? u : ''; }
+
+  // كل المواعيد القادمة بالمللي ثانية (UTC) كما تظهر في التطبيق
+  function buildJobs() {
+    const N = lo.notify, t = now(), jobs = [], nowMs = Date.now();
+    const at = function (jdn, h) { const g = H.jdnToGreg(jdn); return Date.UTC(g.y, g.m - 1, g.d) + Math.round(h * 60) * 60000 - st.tz * 3600000; };
+    const PN = { fajr: 'صلاة الفجر', sunrise: 'الشروق', dhuhr: 'صلاة الظهر', sunset: 'الغروب', maghrib: 'صلاة المغرب', midnight: 'منتصف الليل الشرعي' };
+    for (let j = t.jdn; j < t.jdn + 30; j++) {
+      const tm = dayTimes(j);
+      N.prayers.forEach(function (k) {
+        const h = tm[k]; if (h == null || isNaN(h)) return;
+        const ms = at(j, h); if (ms <= nowMs) return;
+        const isP = k === 'fajr' || k === 'dhuhr' || k === 'maghrib';
+        jobs.push({ at: ms, title: isP ? 'حان وقت ' + PN[k] : PN[k], body: clock(h) + ' · ' + st.name, tag: 'p-' + k, ttl: 900, urgency: 'high', url: './' });
+      });
+    }
+    if (N.occ && N.leads.length) {
+      upcoming(t.jdn, 120, 300).forEach(function (i) {
+        const start = at(i.jdn - 1, dayTimes(i.jdn - 1).maghrib);     // اليوم الهجري يبدأ مع مغرب الليلة السابقة
+        const tt = splitTitle(i.ev.title);
+        N.leads.forEach(function (lead) {
+          const ms = start - lead * 60000; if (ms <= nowMs) return;
+          jobs.push({ at: ms, title: tt[0], body: (lead === 0 ? 'دخلت الآن مع المغرب' : 'بعد ' + leadText(lead)) + ' · ' + fmtH(i.h, false) + ' · ' + fmtG(i.jdn, true, false), tag: 'o-' + i.jdn + '-' + lead, ttl: 86400, url: './' });
+        });
+      });
+    }
+    return jobs;
+  }
+  async function currentSub() {
+    if (!pushSupported()) return null;
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  }
+  async function api(path, body) {
+    const r = await fetch(lo.notify.server + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
+  async function syncNotify() {
+    const N = lo.notify;
+    if (!N.enabled || !N.server || !pushSupported()) return null;     // وجود الاشتراك يكفي دليلاً على الإذن
+    const sub = await currentSub();
+    if (!sub) { N.enabled = false; saveLo(); return null; }
+    const jobs = buildJobs(), pr = jobs.filter(function (j) { return j.tag.indexOf('p-') === 0; });
+    const r = await api('/api/schedule', { sub: sub.toJSON(), jobs: jobs });
+    N.lastSync = Date.now(); N.until = pr.length ? pr[pr.length - 1].at : null; saveLo();
+    return r;
+  }
+  let syncTimer = null;
+  function scheduleSync() {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      syncNotify().then(function (r) { const el = $('#nStatus'); if (r && el) el.textContent = statusText(); })
+        .catch(function (e) { const el = $('#nStatus'); if (el) el.textContent = 'تعذّرت المزامنة مع الخادم: ' + e.message; });
+    }, 700);
+  }
+  function statusText() {
+    const N = lo.notify;
+    if (!N.enabled) return 'التنبيهات غير مفعّلة';
+    let until = '';
+    if (N.until) { const d = new Date(N.until + st.tz * 3600000); until = ' · الأذان مجدول حتى ' + fmtG(H.gregToJdn(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()), true, false); }
+    return 'مفعّلة' + until + '. المواعيد تتجدد كل ما فتحت التطبيق.';
+  }
+  async function enableNotify() {
+    const N = lo.notify, msg = function (t) { const el = $('#nStatus'); if (el) el.textContent = t; };
+    const inp = $('#nServer'); if (inp) N.server = cleanServer(inp.value);
+    if (!N.server) { msg('الصق عنوان خادم التنبيهات أولاً (يبدأ بـ https://).'); return; }
+    saveLo();
+    if (!pushSupported()) { msg('هذا المتصفح لا يدعم التنبيهات.'); return; }
+    if (isIOS && !isStandalone()) { msg('على الآيفون: افتح التطبيق من أيقونته في الشاشة الرئيسية، ثم فعّل التنبيهات من هناك.'); return; }
+    try {
+      msg('جارٍ التفعيل…');
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { msg('لم يُسمح بالتنبيهات. فعّلها من إعدادات الجوال ← الإشعارات ← الهادي.'); return; }
+      const v = await fetch(N.server + '/api/vapid').then(function (r) { return r.json(); });
+      const key = Uint8Array.from(atob(v.publicKey.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((v.publicKey.length + 3) % 4)), function (c) { return c.charCodeAt(0); });
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      N.enabled = true; saveLo();
+      await syncNotify();
+      await api('/api/test', { sub: sub.toJSON() });
+      vib(20);
+      refresh();
+      setTimeout(function () { msg(statusText() + ' أرسلنا لك تنبيهاً تجريبياً.'); }, 50);
+    } catch (e) { msg('تعذّر التفعيل: ' + e.message); }
+  }
+  async function disableNotify() {
+    const N = lo.notify;
+    try { const sub = await currentSub(); if (sub) { await api('/api/unsubscribe', { sub: sub.toJSON() }).catch(function () {}); await sub.unsubscribe(); } } catch (e) { /* ignore */ }
+    N.enabled = false; N.until = null; saveLo(); refresh();
+  }
+  async function testNotify() {
+    const msg = function (t) { const el = $('#nStatus'); if (el) el.textContent = t; };
+    try { const sub = await currentSub(); if (!sub) { msg('الاشتراك غير موجود. فعّل التنبيهات من جديد.'); return; } await api('/api/test', { sub: sub.toJSON() }); msg('أُرسل تنبيه تجريبي.'); }
+    catch (e) { msg('تعذّر الإرسال: ' + e.message); }
+  }
+
   SCREENS.notify = {
     title: 'التنبيهات',
     render: function () {
       const N = lo.notify;
-      const sw = function (k, label, on) { return '<label class="row"><div class="tx"><div class="t">' + label + '</div></div><span class="sw"><input type="checkbox" data-a="nPrayer" data-k="' + k + '"' + (on ? ' checked' : '') + '><i></i></span></label>'; };
-      return '<p class="note" style="margin-top:4px">تطبيقات الويب ما تقدر ترسل تنبيهات مضمونة والتطبيق مقفل. الحل: نضيف المواقيت والمناسبات إلى تقويم جوالك، ويصلك تنبيه من الجوال نفسه في وقته.</p>' +
-        '<div class="sec-h">مواقيت الصلاة</div><div class="group plain">' +
-        sw('fajr', 'الفجر', N.prayers.indexOf('fajr') >= 0) + sw('dhuhr', 'الظهر', N.prayers.indexOf('dhuhr') >= 0) +
-        sw('maghrib', 'المغرب', N.prayers.indexOf('maghrib') >= 0) + sw('midnight', 'منتصف الليل', N.prayers.indexOf('midnight') >= 0) +
-        '<div class="row"><div class="tx"><div class="t">المدة</div></div><select class="sel" data-a="nDays" aria-label="المدة">' + [7, 30, 60].map(function (d) { return '<option value="' + d + '"' + (N.days === d ? ' selected' : '') + '>' + ar(d) + ' يوماً</option>'; }).join('') + '</select></div></div>' +
-        '<div class="sec-h">المناسبات (سنة كاملة)</div><div class="group plain">' +
-        '<label class="row"><div class="tx"><div class="t">إضافة المناسبات</div></div><span class="sw"><input type="checkbox" data-a="nOcc"' + (N.occ ? ' checked' : '') + '><i></i></span></label>' +
-        '<div class="row"><div class="tx"><div class="t">وقت التنبيه</div></div><select class="sel" data-a="nWhen" aria-label="وقت التنبيه"><option value="eve"' + (N.occWhen === 'eve' ? ' selected' : '') + '>الليلة السابقة (8 م)</option><option value="morn"' + (N.occWhen === 'morn' ? ' selected' : '') + '>صباح اليوم (8 ص)</option></select></div></div>' +
-        '<button class="btn" data-a="makeIcs">أضف إلى تقويم الجوال</button>' +
-        '<p class="note">يفتح الجوال الملف ويسألك «إضافة الكل». إذا غيّرت المدينة، أو تعدّلت بداية شهر بعد إعلان الرؤية، أعد الإضافة لتحديث المواعيد.</p>';
+      const sw = function (a, k, label, on) { return '<label class="row"><div class="tx"><div class="t">' + label + '</div></div><span class="sw"><input type="checkbox" data-a="' + a + '"' + (k ? ' data-k="' + k + '"' : '') + (on ? ' checked' : '') + '><i></i></span></label>'; };
+      let html = '';
+      if (N.enabled) {
+        html += '<div class="card"><div class="t" style="font-weight:700">التنبيهات مفعّلة</div><div class="s" id="nStatus" style="color:var(--muted);font-size:14px">' + statusText() + '</div>' +
+          '<div class="btnrow"><button class="btn ghost" data-a="nTest">تنبيه تجريبي</button><button class="btn ghost" data-a="nOff">إيقاف</button></div></div>';
+      } else {
+        html += '<p class="note" style="margin-top:4px">يرسل لك التطبيق تنبيه الأذان في وقته بالضبط، وتذكير المناسبات قبلها بالمدة اللي تختارها، حتى والتطبيق مقفل.</p>';
+        if (isIOS && !isStandalone()) html += '<p class="note warnline">على الآيفون: أضف التطبيق للشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية)، وافتحه من الأيقونة، ثم فعّل التنبيهات.</p>';
+        html += '<div class="sec-h">خادم التنبيهات</div><div class="group plain"><div class="row"><input class="inp" id="nServer" type="url" inputmode="url" autocomplete="off" spellcheck="false" dir="ltr" placeholder="https://hadi-notify.….workers.dev" value="' + esc(N.server) + '"></div></div>' +
+          '<p class="note">ما عندك خادم؟ <a href="' + DEPLOY_URL + '" target="_blank" rel="noopener">انشره على Cloudflare بضغطة</a> (مجاني، نفس طريقة تطبيق التورنت)، ثم الصق العنوان هنا.</p>' +
+          '<button class="btn" data-a="nOn">تفعيل التنبيهات</button><p class="note" id="nStatus"></p>';
+      }
+      html += '<div class="sec-h">الأذان (في وقته بالضبط)</div><div class="group plain">' +
+        PRAYERS.map(function (p) { return sw('nPrayer', p.k, p.n, N.prayers.indexOf(p.k) >= 0); }).join('') + '</div>';
+      html += '<div class="sec-h">المناسبات</div><div class="group plain">' + sw('nOcc', '', 'تذكير بالمناسبات', N.occ) + '</div>';
+      if (N.occ) {
+        const custom = N.leads.filter(function (m) { return !PRESET_LEADS.some(function (x) { return x[0] === m; }); });
+        html += '<div class="chips" style="flex-wrap:wrap">' +
+          PRESET_LEADS.map(function (x) { return '<button class="chip" data-a="nLead" data-v="' + x[0] + '" aria-pressed="' + (N.leads.indexOf(x[0]) >= 0) + '">' + x[1] + '</button>'; }).join('') +
+          custom.map(function (m) { return '<button class="chip" data-a="nLead" data-v="' + m + '" aria-pressed="true">' + leadLabel(m) + ' ✕</button>'; }).join('') + '</div>' +
+          '<div class="group plain" style="margin-top:12px"><div class="row"><div class="tx"><div class="t">تذكير مخصص: قبلها بـ</div></div>' +
+          '<input class="inp num" id="nNum" type="number" inputmode="numeric" min="1" max="60" value="3" aria-label="المدة">' +
+          '<select class="sel" id="nUnit" aria-label="الوحدة"><option value="60">ساعات</option><option value="1440" selected>أيام</option></select>' +
+          '<button class="navbtn" data-a="nAddLead">إضافة</button></div></div>' +
+          '<p class="note">المناسبة تدخل مع مغرب الليلة السابقة لها، والتذكير يُحسب من هذا الوقت.</p>';
+      }
+      html += '<p class="note">صوت التنبيه هو صوت تنبيهات الجوال المعتاد؛ تطبيقات الويب لا تستطيع تشغيل صوت أذان كامل.</p>';
+      return html;
     }
   };
-  // ملف تقويم iCalendar
-  function icsEscape(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
-  function icsFold(line) {
-    const enc = new TextEncoder();
-    if (enc.encode(line).length <= 74) return line;
-    const out = []; let curL = '', bytes = 0;
-    for (const ch of line) {
-      const b = enc.encode(ch).length;
-      if (bytes + b > (out.length ? 73 : 74)) { out.push(curL); curL = ''; bytes = 0; }
-      curL += ch; bytes += b;
-    }
-    out.push(curL);
-    return out.join('\r\n ');
-  }
-  const icsDate = function (ms) { const d = new Date(ms); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z'; };
-  const icsDay = function (jdn) { const g = H.jdnToGreg(jdn); return g.y + pad(g.m) + pad(g.d); };
-  function buildIcs() {
-    const N = lo.notify, t = now(), stamp = icsDate(Date.now());
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hadi//Hijri Calendar//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:تقويم الهادي'];
-    let count = 0;
-    for (let j = t.jdn; j < t.jdn + N.days; j++) {
-      const tm = dayTimes(j), g = H.jdnToGreg(j);
-      N.prayers.forEach(function (k) {
-        const h = tm[k]; if (h == null || isNaN(h)) return;
-        const ms = Date.UTC(g.y, g.m - 1, g.d) + (h - st.tz) * 3600000;
-        if (ms < Date.now()) return;
-        const name = PRAYERS.filter(function (p) { return p.k === k; })[0].n;
-        L.push('BEGIN:VEVENT', 'UID:hadi-' + k + '-' + icsDay(j) + '@hijri', 'DTSTAMP:' + stamp, 'DTSTART:' + icsDate(ms), 'DTEND:' + icsDate(ms + 10 * 60000),
-          'SUMMARY:' + icsEscape(name), 'DESCRIPTION:' + icsEscape(fmtH(hj.fromJdn(j)) + ' · ' + st.name),
-          'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(name), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
-        count++;
-      });
-    }
-    if (N.occ) {
-      upcoming(t.jdn, 366, 500).forEach(function (i) {
-        L.push('BEGIN:VEVENT', 'UID:hadi-occ-' + icsDay(i.jdn) + '-' + i.ev.m + '-' + i.ev.d + '-' + (i.ev.night ? 'n' : 'd') + '@hijri', 'DTSTAMP:' + stamp,
-          'DTSTART;VALUE=DATE:' + icsDay(i.jdn), 'DTEND;VALUE=DATE:' + icsDay(i.jdn + 1), 'TRANSP:TRANSPARENT',
-          'SUMMARY:' + icsEscape(i.ev.title), 'DESCRIPTION:' + icsEscape(fmtH(i.h) + (i.ev.note ? '\n' + i.ev.note : '')),
-          'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(i.ev.title), 'TRIGGER:' + (N.occWhen === 'eve' ? '-PT4H' : 'PT8H'), 'END:VALARM', 'END:VEVENT');
-        count++;
-      });
-    }
-    L.push('END:VCALENDAR');
-    return { text: L.map(icsFold).join('\r\n') + '\r\n', count: count };
-  }
-  function downloadIcs() {
-    const r = buildIcs();
-    if (!r.count) { openSheet({ title: 'لا شيء للإضافة', html: '<p class="note">اختر صلاة واحدة على الأقل أو فعّل المناسبات.</p>' }); return; }
-    const blob = new Blob([r.text], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'hadi-calendar.ics'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    openSheet({ title: 'تم تجهيز الملف', sub: ar(r.count) + ' موعداً', html: '<p class="note" style="margin-top:12px">إذا ما فتح الجوال التقويم تلقائياً، افتح الملف من التنزيلات واختر «إضافة الكل».</p>' });
-  }
 
   /* ---------- الإعدادات ---------- */
   SCREENS.settings = {
@@ -905,7 +975,11 @@
         if (lo.tasbih.mode === 'zahra') lo.tasbih.z = 0; else lo.tasbih.free = 0;
         saveLo(); vib(15); refresh(); break;
       }
-      case 'makeIcs': downloadIcs(); break;
+      case 'nOn': enableNotify(); break;
+      case 'nOff': disableNotify(); break;
+      case 'nTest': testNotify(); break;
+      case 'nLead': { const v = +el.dataset.v, L = lo.notify.leads; const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); L.sort(function (x, y) { return x - y; }); saveLo(); scheduleSync(); vib(5); refresh(); break; }
+      case 'nAddLead': { const n = Math.max(1, Math.min(60, parseInt(($('#nNum') || {}).value, 10) || 0)), u = +(($('#nUnit') || {}).value || 1440), v = n * u; if (lo.notify.leads.indexOf(v) < 0) { lo.notify.leads.push(v); lo.notify.leads.sort(function (x, y) { return x - y; }); saveLo(); scheduleSync(); } refresh(); break; }
       case 'geo': geolocate(); break;
       case 'adj': {
         const k = el.dataset.k, d = +el.dataset.d;
@@ -918,13 +992,12 @@
   });
   document.addEventListener('change', function (e) {
     const t = e.target, a = t.dataset.a;
+    if (t.id === 'nServer') { lo.notify.server = cleanServer(t.value); saveLo(); return; }
     if (a === 'source') { st.source = t.value; rebuild(); refresh(); }
     else if (a === 'digits') { st.digits = t.value; save(); refresh(); }
     else if (a === 'city') { const c = CITIES.filter(function (x) { return x.id === t.value; })[0]; if (c) { st.cityId = c.id; st.name = c.name; st.lat = c.lat; st.lng = c.lng; st.tz = 3; save(); refresh(); } }
-    else if (a === 'nPrayer') { const k = t.dataset.k, L = lo.notify.prayers.filter(function (x) { return x !== k; }); if (t.checked) L.push(k); lo.notify.prayers = L; saveLo(); vib(5); }
-    else if (a === 'nDays') { lo.notify.days = +t.value; saveLo(); }
-    else if (a === 'nOcc') { lo.notify.occ = t.checked; saveLo(); vib(5); }
-    else if (a === 'nWhen') { lo.notify.occWhen = t.value; saveLo(); }
+    else if (a === 'nPrayer') { const k = t.dataset.k, L = lo.notify.prayers.filter(function (x) { return x !== k; }); if (t.checked) L.push(k); lo.notify.prayers = L; saveLo(); scheduleSync(); vib(5); }
+    else if (a === 'nOcc') { lo.notify.occ = t.checked; saveLo(); scheduleSync(); vib(5); refresh(); }
   });
   function geolocate() {
     const msg = $('#geoMsg');
@@ -942,7 +1015,12 @@
   // تجديد عند تغيّر اليوم أو العودة للتطبيق
   let lastDay = now().jdn;
   setInterval(function () { const d = now().jdn; if (d !== lastDay) { lastDay = d; if (!sheetOpen) refresh(); } }, 30000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && now().jdn !== lastDay) { lastDay = now().jdn; refresh(); } });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    if (now().jdn !== lastDay) { lastDay = now().jdn; refresh(); }
+    if (lo.notify.enabled && Date.now() - (lo.notify.lastSync || 0) > 6 * 3600000) scheduleSync();
+  });
+  if (lo.notify.enabled) setTimeout(scheduleSync, 1500);
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(function () { /* ignore */ });

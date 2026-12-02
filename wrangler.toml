@@ -1,0 +1,25 @@
+# خادم تنبيهات تقويم الهادي (Cloudflare Worker، الخطة المجانية).
+# النشر: زر «Deploy to Cloudflare» في README، أو:  npx wrangler login && npx wrangler deploy
+# بعد النشر الصق العنوان https://hadi-notify.<حسابك>.workers.dev في التطبيق: المزيد ← التنبيهات.
+name = "hadi-notify"
+main = "worker/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# جهاز واحد = كائن واحد يحفظ مواعيده ويضبط منبّهه (SQLite، متاح في الخطة المجانية)
+[[durable_objects.bindings]]
+name = "NOTIFIER"
+class_name = "Notifier"
+
+# مفاتيح VAPID (تُنشأ مرة واحدة)
+[[durable_objects.bindings]]
+name = "KEYS"
+class_name = "Keys"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Notifier", "Keys"]
+
+[vars]
+# المواقع المسموح لها بجدولة التنبيهات
+ALLOWED_ORIGINS = "https://i7amood1997-arch.github.io,http://localhost:8765"

@@ -1,6 +1,6 @@
 // Service worker: يخزّن ملفات التطبيق ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند أي تعديل على الملفات.
-const CACHE = 'hadi-v8';
+const CACHE = 'hadi-v9';
 const FILES = [
   './',
   'index.html',
@@ -89,4 +89,25 @@ self.addEventListener('fetch', function (e) {
       return res;
     }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('index.html'); }); })
   );
+});
+
+// تنبيهات الأذان والمناسبات القادمة من خادم الهادي (Web Push)
+self.addEventListener('push', function (e) {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (x) { m = { title: 'تقويم الهادي', body: e.data ? e.data.text() : '' }; }
+  const scope = self.registration.scope;
+  e.waitUntil(self.registration.showNotification(m.title || 'تقويم الهادي', {
+    body: m.body || '', tag: m.tag || undefined, lang: 'ar', dir: 'rtl',
+    icon: scope + 'icons/icon-192.png', badge: scope + 'icons/icon-192.png',
+    data: { url: new URL(m.url || './', scope).href }
+  }));
+});
+
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  const target = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (wins) {
+    for (const w of wins) { if (w.url.indexOf(self.registration.scope) === 0 && 'focus' in w) return w.focus(); }
+    return self.clients.openWindow(target);
+  }));
 });

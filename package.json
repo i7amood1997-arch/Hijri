@@ -1,0 +1,12 @@
+{
+  "name": "hadi-calendar",
+  "private": true,
+  "description": "تقويم الهادي: تطبيق ويب، وخادم تنبيهات على Cloudflare (worker/)",
+  "scripts": {
+    "test": "node tests/test.js",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

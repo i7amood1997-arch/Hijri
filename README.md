@@ -15,6 +15,17 @@ node tests/test.js            # الاختبارات
 - **الأدعية والزيارات:** 45 نصاً من «حقيبة المؤمن» hmomen.com في `duas/`، وفهرسها `js/duas.js`.
 - **المزيد:** القبلة بالبوصلة، والمسبحة، والتنبيهات عبر ملف تقويم (ics) للجوال، والإعدادات.
 
+## التنبيهات (خادم على Cloudflare)
+التطبيق يحسب مواعيد الأذان (30 يوماً) وتذكيرات المناسبات على الجهاز، ويرسلها لخادم صغير يرسل كل تنبيه في وقته بالثانية (Web Push، مع منبّه Durable Object لكل جهاز). الخادم في `worker/` وإعداده في `wrangler.toml`، والخطة المجانية تكفي.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/i7amood1997-arch/Hijri)
+
+1. اضغط الزر وسجّل دخولك في Cloudflare، ثم **Deploy**.
+2. انسخ العنوان الناتج (`https://hadi-notify.<حسابك>.workers.dev`) والصقه في التطبيق: المزيد ← التنبيهات.
+3. على الآيفون: افتح التطبيق من أيقونة الشاشة الرئيسية (iOS 16.4+) ثم فعّل التنبيهات.
+
+النشر يدوياً: `npx wrangler login && npx wrangler deploy`.
+
 ## الملفات
 | الملف | الوظيفة |
 |---|---|
@@ -24,6 +35,7 @@ node tests/test.js            # الاختبارات
 | `js/app.js` | الواجهة: التبويبات والشاشات والنوافذ السفلية |
 | `css/app.css` | الأنماط (فاتح وداكن) |
 | `js/duas.js` و`duas/` | فهرس الأدعية والزيارات ونصوصها |
+| `worker/` و`wrangler.toml` | خادم التنبيهات (Cloudflare Worker) |
 | `sw.js` | العمل بدون إنترنت (غيّر `CACHE` عند كل تحديث) |
 
 ## التحديث التلقائي لبدايات الشهور
