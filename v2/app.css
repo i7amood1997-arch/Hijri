@@ -57,7 +57,7 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .screen { position: absolute; inset: 0; background: var(--bg); will-change: transform; }
 .screen .content {
   position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  padding: calc(var(--top) + 52px) 0 32px;
+  padding: calc(var(--top) + 44px) 0 32px;
 }
 .screen.anim { transition: transform .42s var(--ease), opacity .42s var(--ease), filter .42s var(--ease); }
 .screen.off-start { transform: translateX(-100%); }               /* شاشة جديدة تدخل من اليسار (اتجاه عربي) */
@@ -147,24 +147,29 @@ select.sel { background: transparent; border: 0; color: var(--muted); font-size:
 .step span { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* ---------- اليوم ---------- */
-.occ { display: flex; align-items: center; gap: 16px; }
-.occ .cnt { flex: none; min-width: 60px; text-align: center; line-height: 1.05; }
-.occ .cnt b { display: block; font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.occ .cnt.word b { font-size: 26px; line-height: 1.3; }
-.occ .cnt span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
-.occ .tx { flex: 1; min-width: 0; border-inline-start: 1px solid var(--line); padding-inline-start: 16px; }
-.occ .t { font-size: 17px; font-weight: 700; line-height: 1.5; display: flex; gap: 8px; align-items: baseline; }
-.occ .t .dot { transform: translateY(-2px); }
-.occ .s { font-size: 13.5px; color: var(--muted); }
-.pray { display: flex; align-items: center; gap: 14px; }
-.pray .ic { width: 44px; height: 44px; border-radius: 13px; }
-.pray .ic svg.i { width: 24px; height: 24px; }
-.pray .tx { flex: 1; }
-.pray .n { font-size: 20px; font-weight: 700; line-height: 1.3; }
-.pray .n b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); margin-inline-start: 6px; font-size: 17px; }
-.pray .s { font-size: 14px; color: var(--accent); font-weight: 600; }
-.card .chev { color: var(--muted); opacity: .6; }
-
+.occ { display: flex; align-items: center; gap: 14px; }
+.occ .cnt {
+  flex: none; width: 66px; height: 66px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); line-height: 1.05;
+}
+.occ .cnt b { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.occ .cnt span { font-size: 12px; font-weight: 600; margin-top: 2px; }
+.occ .cnt.word b { font-size: 17px; }
+.occ .tx { flex: 1; min-width: 0; }
+.occ .t { font-size: 17px; font-weight: 700; line-height: 1.45; }
+.occ .s { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+.pt-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pt-n { font-size: 17px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.pt-r { font-size: 14px; color: var(--accent); font-weight: 600; }
+.strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 14px; }
+.pi { text-align: center; border-radius: 12px; padding: 7px 0 6px; line-height: 1.3; }
+.pi span { display: block; font-size: 11.5px; color: var(--muted); }
+.pi b { font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pi.pass { opacity: .45; }
+.pi.next { background: var(--accent); color: var(--accent-ink); }
+.pi.next span { color: inherit; opacity: .85; }
+.sec-row { display: flex; justify-content: space-between; align-items: baseline; }
+.link { color: var(--accent); font-size: 14px; font-weight: 600; min-height: 32px; }
 /* ---------- التقويم ---------- */
 .mhead { display: flex; align-items: center; justify-content: space-between; padding: 18px 12px 0; }
 .mhead .n { text-align: center; font-size: 19px; font-weight: 700; line-height: 1.3; }
