@@ -373,66 +373,94 @@
   const IS_PRAYER = { fajr: 'صلاة الفجر', dhuhr: 'صلاة الظهر', maghrib: 'صلاة المغرب' };
   const SHORT = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', sunset: 'الغروب', maghrib: 'المغرب', midnight: 'الليل' };
 
+  // طور القمر لليوم الهجري (مع حد أدنى لعرض الهلال حتى يُرى)
+  function moonSvg(d, size) {
+    const p = (d - 0.5) / 29.53, k = Math.cos(2 * Math.PI * p), r = 10, rx = (k > 0 ? Math.min(k, 0.78) : Math.abs(k)) * r;
+    const path = 'M0,' + (-r) + ' A' + r + ',' + r + ' 0 0 1 0,' + r + ' A' + rx.toFixed(2) + ',' + r + ' 0 0 ' + (k >= 0 ? 0 : 1) + ' 0,' + (-r) + 'Z';
+    return '<svg viewBox="-11 -11 22 22" width="' + size + '" height="' + size + '" aria-hidden="true"><circle r="10" fill="var(--fill)" stroke="var(--line)" stroke-width=".6"/><path transform="' + (p < 0.5 ? '' : 'scale(-1,1)') + '" d="' + path + '" fill="var(--eid)"/></svg>';
+  }
+  function moonLabel(d, len) {
+    if (d === len) return 'آخر يوم في الشهر';
+    if (d <= 3) return 'الهلال';
+    if (d >= 13 && d <= 15) return 'البدر';
+    if (d >= 7 && d <= 8) return 'التربيع الأول';
+    if (d >= 21 && d <= 22) return 'التربيع الثاني';
+    if (d >= 27) return 'آخر الشهر';
+    return d < 15 ? 'القمر يكبر' : 'القمر يصغر';
+  }
+  const ringSvg = function (id) { return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--fill)" stroke-width="5"/><circle id="' + id + '" cx="20" cy="20" r="16" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="100.5"/></svg>'; };
+  const shortRel = function (sec) { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h || m ? 'بعد ' + (h ? ar(h) + ' س ' : '') + ar(m) + ' د' : 'الآن'; };
+
   SCREENS.today = {
     title: function () { return fmtH(hj.fromJdn(now().jdn), false); },
     sub: function () { const t = now(); return H.WEEKDAYS[H.weekday(t.jdn)] + '، ' + fmtG(t.jdn) + ' · ' + ar(hj.fromJdn(t.jdn).y) + 'هـ'; },
     render: function () {
-      const t = now(), h = hj.fromJdn(t.jdn), wd = H.weekday(t.jdn);
-      const ups = upcoming(t.jdn, 400, 4);
-      let html = '';
+      const t = now(), h = hj.fromJdn(t.jdn), wd = H.weekday(t.jdn), len = hj.monthLength(h.y, h.m);
+      const ups = upcoming(t.jdn, 400, 3);
+      let html = '<div class="wg">';
 
       // المناسبة القادمة
       if (ups.length) {
         const f = ups[0], n = f.jdn - t.jdn, tt = splitTitle(f.ev.title);
-        const big = n === 0 ? ['اليوم', ''] : n === 1 ? [f.ev.night ? 'الليلة' : 'غداً', ''] : n === 2 ? ['يومين', ''] : [ar(n), n <= 10 ? 'أيام' : 'يوماً'];
-        html += '<button class="card occ ' + typeClass(f.ev.type) + '" data-a="occ0" aria-label="المناسبة القادمة: ' + esc(f.ev.title) + '">' +
-          '<div class="cnt' + (big[1] ? '' : ' word') + '"><b>' + big[0] + '</b>' + (big[1] ? '<span>' + big[1] + '</span>' : '') + '</div>' +
-          '<div class="tx"><div class="t">' + esc(tt[0]) + '</div>' +
-          '<div class="s">' + (tt[1] ? esc(tt[1]) + ' · ' : '') + fmtG(f.jdn, true, false) + '</div></div>' + ic('fwd', 'chev') + '</button>';
+        const big = n === 0 ? 'اليوم' : n === 1 ? (f.ev.night ? 'الليلة' : 'غداً') : n === 2 ? 'يومين' : ar(n) + '<small>' + (n <= 10 ? ' أيام' : ' يوماً') + '</small>';
+        html += '<button class="w full tint ' + typeClass(f.ev.type) + '" data-a="occ0" aria-label="المناسبة القادمة: ' + esc(f.ev.title) + '">' +
+          '<span class="k"><span class="dot ' + typeClass(f.ev.type) + '"></span>المناسبة القادمة</span>' +
+          '<span class="occrow"><span class="tx"><span class="t lg">' + esc(tt[0]) + '</span><span class="m">' + (tt[1] ? esc(tt[1]) + ' · ' : '') + fmtG(f.jdn, true, false) + '</span></span><span class="cntw">' + big + '</span></span></button>';
       }
-
-      // المواقيت: شريط الأوقات الستة
+      // الصلاة القادمة (حلقة)
+      html += '<button class="w" data-a="prayers" aria-label="مواقيت الصلاة"><span class="k" id="wpName"></span><span class="ring">' + ringSvg('wpRing') + '<b id="wpTime"></b></span><span class="m c" id="wpRel"></span></button>';
+      // القمر
+      html += '<button class="w" data-a="goCal" aria-label="التقويم"><span class="k">القمر</span><span class="moonw">' + moonSvg(h.d, 56) + '</span><span class="t c">' + moonLabel(h.d, len) + '</span><span class="m c">اليوم ' + ar(h.d) + ' من ' + ar(len) + '</span></button>';
+      // مواقيت اليوم
       const tm = dayTimes(t.jdn);
-      html += '<button class="card pt" data-a="prayers" aria-label="مواقيت الصلاة">' +
-        '<div class="pt-h"><div><div class="pt-n" id="npName"></div><div class="pt-r" id="npRel"></div></div>' + ic('fwd', 'chev') + '</div>' +
-        '<div class="strip" id="strip">' + PRAYERS.map(function (p) {
-          return '<div class="pi" data-k="' + p.k + '"><span>' + SHORT[p.k] + '</span><b>' + clockShort(tm[p.k]) + '</b></div>';
-        }).join('') + '</div></button>';
-
-      // لليوم
-      const c = { wd: wd, m: h.m, d: h.d, titles: E.on(h.m, h.d, hj.monthLength(h.y, h.m)).map(function (e) { return e.title; }) };
-      const sug = DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); }).slice(0, 3);
-      const rows = sug.map(function (x) {
-        return '<button class="row" data-a="dua" data-id="' + x.id + '"><span class="ic">' + ic(x.kind === 'ziyara' ? 'star' : 'book') + '</span><div class="tx"><div class="t">' + x.title + '</div>' + (x.when ? '<div class="s">' + x.when + '</div>' : '') + '</div>' + ic('fwd', 'chev') + '</button>';
-      });
-      rows.push('<button class="row" data-a="tasbih"><span class="ic">' + ic('beads') + '</span><div class="tx"><div class="t">تسبيح الزهراء (ع)</div><div class="s">بعد كل صلاة</div></div>' + ic('fwd', 'chev') + '</button>');
+      html += '<button class="w full" data-a="prayers" aria-label="مواقيت اليوم"><span class="k">مواقيت اليوم · ' + esc(st.name) + '</span><span class="strip" id="strip">' + PRAYERS.map(function (p) {
+        return '<span class="pi" data-k="' + p.k + '"><span>' + SHORT[p.k] + '</span><b>' + clockShort(tm[p.k]) + '</b></span>';
+      }).join('') + '</span></button>';
+      // الدعاء المقترح
+      const c = { wd: wd, m: h.m, d: h.d, titles: E.on(h.m, h.d, len).map(function (e) { return e.title; }) };
+      const sug = DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); });
+      if (sug.length) {
+        const x = sug[0];
+        html += '<button class="w tint info" data-a="dua" data-id="' + x.id + '"><span class="k">' + (wd === 4 && x.id === 'dua_8' ? 'الليلة' : 'لليوم') + '</span><span class="ic">' + ic(x.kind === 'ziyara' ? 'star' : 'book') + '</span><span class="t bot">' + x.title + '</span><span class="m">' + (sug.length > 1 ? 'و' + ar(sug.length - 1) + ' غيره' : (x.when || '')) + '</span></button>';
+      } else {
+        html += '<button class="w tint info" data-a="goDuas"><span class="k">الأدعية</span><span class="ic">' + ic('book') + '</span><span class="t bot">الأدعية والزيارات</span><span class="m">' + ar(DUAS.length) + ' نصاً</span></button>';
+      }
+      // المسبحة
+      html += '<button class="w" data-a="tasbih" aria-label="المسبحة"><span class="k">المسبحة</span><span class="ring">' + ringSvg('wtRing') + '<b id="wtNum"></b></span><span class="m c" id="wtSub"></span></button>';
+      // تنبيهات اليوم
       const notes = [];
       if (isSalih(h)) notes.push('يوم صالح حسب تقويم الحوزة');
       if ((h.d === 13 || h.d === 14 || h.d === 15) && h.m !== 9 && h.m !== 12) notes.push('من الأيام البيض: يُستحب صيامها');
       if (h.m === 1 && h.d <= 10) notes.push('عشرة محرم: أيام عزاء الإمام الحسين (ع)');
-      notes.forEach(function (x) { rows.push('<div class="row"><span class="ic soft">' + ic('check') + '</span><div class="tx"><div class="t">' + x + '</div></div></div>'); });
-      html += '<div class="sec-h">لليوم</div><div class="group">' + rows.join('') + '</div>';
-
+      if (notes.length) html += '<div class="w full note-w">' + notes.map(function (x) { return '<span class="nl">' + ic('check') + x + '</span>'; }).join('') + '</div>';
       // بعدها
-      const rest = ups.slice(1, 4);
+      const rest = ups.slice(1, 3);
       if (rest.length) {
-        html += '<div class="sec-h sec-row"><span>بعدها</span><button class="link" data-a="allOcc">الكل</button></div><div class="group">' +
-          rest.map(function (i) {
-            const tt = splitTitle(i.ev.title);
-            return '<button class="row" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dot ' + typeClass(i.ev.type) + '"></span><div class="tx"><div class="t">' + esc(tt[0]) + '</div><div class="s">' + fmtH(i.h, false) + ' · ' + fmtG(i.jdn, true, false) + '</div></div><div class="v">' + daysRel(i.jdn - t.jdn) + '</div></button>';
-          }).join('') + '</div>';
+        html += '<div class="w full list-w"><span class="k sp"><span>بعدها</span><button class="link" data-a="allOcc">الكل</button></span>' + rest.map(function (i) {
+          const tt = splitTitle(i.ev.title);
+          return '<button class="lrow" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dot ' + typeClass(i.ev.type) + '"></span><span class="tx"><span class="t">' + esc(tt[0]) + '</span><span class="m">' + fmtH(i.h, false) + ' · ' + fmtG(i.jdn, true, false) + '</span></span><span class="m">' + daysRel(i.jdn - t.jdn) + '</span></button>';
+        }).join('') + '</div>';
       }
-      return html;
+      return html + '</div>';
     },
     mount: function (el) {
       const upd = function () {
-        const np = nextPrayer();
-        const n = $('#npName', el); if (!n) return;
-        n.textContent = (IS_PRAYER[np.nx.k] || np.nx.n) + ' ' + clock(np.nx.at / 3600);
-        $('#npRel', el).textContent = relText(np.nx.at - np.t.sec);
-        $$('#strip .pi', el).forEach(function (x, i) {
-          x.className = 'pi' + (i === np.ni ? ' next' : i <= np.cur ? ' pass' : '');
-        });
+        const np = nextPrayer(), n = $('#wpName', el); if (!n) return;
+        n.textContent = np.nx.n;
+        $('#wpTime', el).textContent = clockShort(np.nx.at / 3600);
+        $('#wpRel', el).textContent = shortRel(np.nx.at - np.t.sec);
+        const prevAt = np.cur >= 0 ? np.list[np.cur].at : dayTimes(np.t.jdn - 1).midnight * 3600 - 86400;
+        const frac = Math.max(0, Math.min(1, (np.t.sec - prevAt) / Math.max(1, np.nx.at - prevAt)));
+        $('#wpRing', el).setAttribute('stroke-dashoffset', (100.5 * (1 - frac)).toFixed(1));
+        $$('#strip .pi', el).forEach(function (x, i) { x.className = 'pi' + (i === np.ni ? ' next' : i <= np.cur ? ' pass' : ''); });
+        const T = lo.tasbih;
+        if (T.mode === 'free') { $('#wtNum', el).textContent = ar(T.free); $('#wtSub', el).textContent = 'عدّاد حر'; $('#wtRing', el).setAttribute('stroke-dashoffset', (100.5 * (1 - (T.target ? (T.free % T.target) / T.target : 0))).toFixed(1)); }
+        else {
+          const zs = zahraState(T.z);
+          $('#wtNum', el).textContent = ar(T.z);
+          $('#wtSub', el).textContent = zs.i === 3 ? 'تقبّل الله' : ZAHRA[zs.i].t + ' · ' + ar(zs.c) + ' من ' + ar(ZAHRA[zs.i].n);
+          $('#wtRing', el).setAttribute('stroke-dashoffset', (100.5 * (1 - T.z / 100)).toFixed(1));
+        }
       };
       upd();
       this._t = setInterval(upd, 1000);
@@ -451,7 +479,7 @@
   function gridHtml(y, m) {
     const t = now();
     const start = hj.monthStart(y, m), len = hj.monthLength(y, m), lead = (H.weekday(start) + 1) % 7;
-    let g = ['سبت', 'أحد', 'اثن', 'ثلا', 'أرب', 'خمس', 'جمع'].map(function (n) { return '<div class="w">' + n + '</div>'; }).join('');
+    let g = ['سبت', 'أحد', 'اثن', 'ثلا', 'أرب', 'خمس', 'جمع'].map(function (n) { return '<div class="wd">' + n + '</div>'; }).join('');
     for (let i = 0; i < lead; i++) g += '<div class="cell void"></div>';
     for (let d = 1; d <= len; d++) {
       const j = start + d - 1, evs = E.on(m, d, len), wd = H.weekday(j);
@@ -465,6 +493,17 @@
     const g1 = H.jdnToGreg(start), g2 = H.jdnToGreg(start + len - 1);
     const gt = g1.m === g2.m ? H.GREG_MONTHS[g1.m - 1] + ' ' + ar(g1.y) : H.GREG_MONTHS[g1.m - 1] + (g1.y !== g2.y ? ' ' + ar(g1.y) : '') + ' – ' + H.GREG_MONTHS[g2.m - 1] + ' ' + ar(g2.y);
     return H.HIJRI_MONTHS[m - 1] + ' ' + ar(y) + '<small>' + gt + ' · ' + ar(len) + ' يوماً</small>';
+  }
+  function monthTiles(y, m) {
+    const start = hj.monthStart(y, m), len = hj.monthLength(y, m), t = now();
+    let out = '';
+    for (let d = 1; d <= len; d++) {
+      E.on(m, d, len).forEach(function (ev) {
+        const j = start + d - 1, tt = splitTitle(ev.title);
+        out += '<button class="w tint ' + typeClass(ev.type) + '" data-a="occAt" data-j="' + j + '" data-title="' + esc(ev.title) + '"><span class="k"><span class="dot ' + typeClass(ev.type) + '"></span>' + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + '</span><span class="t bot">' + esc(tt[0]) + '</span><span class="m">' + (tt[1] ? esc(tt[1]) : fmtG(j, true, false)) + (j >= t.jdn ? ' · ' + daysRel(j - t.jdn) : '') + '</span></button>';
+      });
+    }
+    return out;
   }
   function monthEvents(y, m) {
     const start = hj.monthStart(y, m), len = hj.monthLength(y, m), t = now();
@@ -486,14 +525,14 @@
       let html = '<div class="seg" role="group" aria-label="العرض"><button data-a="calMode" data-v="month" aria-pressed="' + (calMode === 'month') + '">الشهر</button><button data-a="calMode" data-v="occ" aria-pressed="' + (calMode === 'occ') + '">المناسبات</button></div>';
       if (calMode === 'month') {
         const y = calYM.y, m = calYM.m;
-        html += '<div class="mhead"><button class="navbtn" data-a="mPrev" aria-label="الشهر السابق">' + ic('prev') + '</button><div class="n" id="mTitle">' + monthHead(y, m) + '</div><button class="navbtn" data-a="mNext" aria-label="الشهر التالي">' + ic('next') + '</button></div>' +
-          '<div class="gwrap" id="gwrap"><div class="grid" id="grid">' + gridHtml(y, m) + '</div></div>' +
+        html += '<div class="wg"><div class="w full calw"><div class="mhead"><button class="navbtn" data-a="mPrev" aria-label="الشهر السابق">' + ic('prev') + '</button><div class="n" id="mTitle">' + monthHead(y, m) + '</div><button class="navbtn" data-a="mNext" aria-label="الشهر التالي">' + ic('next') + '</button></div>' +
+          '<div class="gwrap" id="gwrap"><div class="grid" id="grid">' + gridHtml(y, m) + '</div></div></div></div>' +
           '<div class="hint-swipe">اسحب يميناً ويساراً للتنقل بين الشهور</div>';
         if (st.source === 'hawza' && CD.HAWZA[y + '-' + m] == null && st.overrides[y + '-' + m] == null) {
           html += '<p class="note">بداية هذا الشهر تقديرية حتى تُعلن الرؤية، ويتحدث تلقائياً عند نزول تقويم الحوزة.</p>';
         }
-        const evs = monthEvents(y, m);
-        html += '<div class="sec-h">مناسبات الشهر</div>' + (evs ? '<div class="group" id="mEvents">' + evs + '</div>' : '<p class="note">لا مناسبات في هذا الشهر.</p>');
+        const tiles = monthTiles(y, m);
+        html += tiles ? '<div class="wg" id="mEvents">' + tiles + '</div>' : '<p class="note">لا مناسبات في هذا الشهر.</p>';
       } else {
         const t = now();
         const items = upcoming(t.jdn, 370, 150, FILTERS[occFilter]);
@@ -944,6 +983,8 @@
       }
       case 'prayers': prayerSheet(); break;
       case 'allOcc': calMode = 'occ'; goTabPush('cal'); break;
+      case 'goCal': calYM = null; calMode = 'month'; goTabPush('cal'); break;
+      case 'goDuas': goTabPush('duas'); break;
       case 'goNotify': goTabPush('more', 'notify'); break;
       case 'showInCal': { const h = hj.fromJdn(+el.dataset.j); calYM = { y: h.y, m: h.m }; calMode = 'month'; goTabPush('cal'); setTimeout(function () { daySheet(+el.dataset.j); }, 350); break; }
       case 'dua': push('reader', { id: el.dataset.id }); break;
