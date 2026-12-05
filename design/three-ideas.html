@@ -1,0 +1,257 @@
+<title>واجهات الهادي الجديدة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout concept: three app concepts compared on the same real day (Thu 29 Jumada II 1448, 3:20 pm). Each section: the idea, two phone screens, what changes and the risk. */
+:root { --bg: #f3f4f5; --fg: #15181b; --muted: #5d656c; --line: #dcdfe2; --card: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1113; --fg: #eceff1; --muted: #98a1a8; --line: #272c30; --card: #171a1d; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0f1113; --fg: #eceff1; --muted: #98a1a8; --line: #272c30; --card: #171a1d; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { direction: rtl; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: Vazirmatn, "Noto Sans Arabic", system-ui, sans-serif; line-height: 1.7; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.25; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: clamp(22px, 4vw, 28px); margin: 0 0 6px; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 64ch; }
+.sec { margin-top: 52px; padding-top: 28px; border-top: 1px solid var(--line); }
+.idea { color: var(--muted); max-width: 66ch; margin-bottom: 18px; }
+.frames { display: flex; flex-wrap: wrap; gap: 28px; }
+.ph { width: min(100%, 340px); flex: none; }
+.cap { text-align: center; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.pts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 28px; margin-top: 22px; max-width: 820px; font-size: 15px; color: var(--muted); }
+.pts b { color: var(--fg); display: block; }
+.tw { overflow-x: auto; margin-top: 16px; }
+table { border-collapse: collapse; min-width: 640px; width: 100%; font-size: 14px; background: var(--card); }
+th, td { text-align: start; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+/* ===== إطار الجوال: نفس ألوان التطبيق الحالية ===== */
+.scr { --accent: #0b6b5c; --ai: #fff; --soft: rgba(11,107,92,.11); --b: #f2f3f4; --s: #fff; --t: #111518; --m: #6a737a; --l: #e3e6e8; --f: #e9ecee;
+  --joy: #1f8a5b; --grief: #a2394b; --eid: #b27a12;
+  position: relative; height: 700px; border-radius: 34px; overflow: hidden; border: 1px solid rgba(120,120,120,.4); box-shadow: 0 10px 30px rgba(0,0,0,.16);
+  background: var(--b); color: var(--t); font-family: Vazirmatn, sans-serif; direction: rtl; }
+.scr.dark { --accent: #44c1a4; --ai: #06201a; --soft: rgba(68,193,164,.16); --b: #000; --s: #16191b; --t: #eef1f2; --m: #8f999f; --l: #262b2f; --f: #22272a; --joy: #4cc58d; --grief: #e07a8b; --eid: #e0b04e; }
+.in { position: absolute; inset: 0 0 62px 0; overflow-y: auto; scrollbar-width: none; padding: 40px 0 20px; }
+.in::-webkit-scrollbar { display: none; }
+.tb { position: absolute; inset: auto 0 0 0; height: 62px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--l); background: var(--b); }
+.tb span { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10.5px; color: var(--m); gap: 2px; }
+.tb span.on { color: var(--accent); font-weight: 700; }
+.tb svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lt { padding: 0 18px; }
+.lt h3 { margin: 0; font-size: 27px; font-weight: 800; line-height: 1.25; }
+.lt .s { font-size: 13.5px; color: var(--m); }
+.joy { --c: var(--joy); } .grief { --c: var(--grief); } .eid { --c: var(--eid); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--accent)); flex: none; display: inline-block; }
+.lbl { font-size: 12px; color: var(--m); font-weight: 600; margin: 18px 22px 6px; }
+.grp { margin: 0 14px; background: var(--s); border-radius: 16px; overflow: hidden; }
+.rw { display: flex; gap: 10px; align-items: center; padding: 11px 14px; min-height: 50px; font-size: 14.5px; }
+.rw + .rw { border-top: 1px solid var(--l); }
+.rw .x { flex: 1; min-width: 0; line-height: 1.45; }
+.rw .x small { display: block; color: var(--m); font-size: 12px; }
+.rw .v { color: var(--m); font-size: 12.5px; white-space: nowrap; }
+.ic { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+.ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- A: الويدجت --- */
+.wg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 14px 0; }
+.w { background: var(--s); border-radius: 22px; padding: 14px; position: relative; min-height: 136px; display: flex; flex-direction: column; }
+.w.full { grid-column: 1 / -1; min-height: 0; }
+.w.tint { background: color-mix(in srgb, var(--c) 14%, var(--s)); }
+.w .k { font-size: 12px; color: var(--m); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.w .big { font-size: 34px; font-weight: 800; line-height: 1.1; margin-top: auto; }
+.w .t { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.w .m { font-size: 12px; color: var(--m); }
+.ring { width: 74px; height: 74px; margin: 2px auto 0; position: relative; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-weight: 800; }
+.strip6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-top: 8px; text-align: center; }
+.strip6 div { border-radius: 10px; padding: 5px 0; line-height: 1.25; }
+.strip6 span { display: block; font-size: 10.5px; color: var(--m); }
+.strip6 b { font-size: 13px; }
+.strip6 .past { opacity: .4; }
+.strip6 .nx { background: var(--accent); color: var(--ai); }
+.strip6 .nx span { color: inherit; opacity: .85; }
+.mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-top: 8px; }
+.mgrid i { font-style: normal; font-size: 10px; color: var(--m); }
+.mgrid b { font-size: 13.5px; font-weight: 500; height: 32px; display: grid; place-items: center; border-radius: 10px; position: relative; }
+.mgrid b.to { background: var(--accent); color: var(--ai); font-weight: 800; }
+.mgrid b.e::after { content: ""; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--c); }
+.mgrid b.v { visibility: hidden; }
+
+/* --- B: جدول اليوم --- */
+.pill { margin: 14px 14px 0; background: var(--s); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.pill .n { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 15px; white-space: nowrap; }
+.pill .x { flex: 1; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.pill .x small { display: block; font-weight: 400; color: var(--m); font-size: 12px; }
+.tl { position: relative; margin: 6px 14px 0; padding-inline-start: 26px; }
+.tl::before { content: ""; position: absolute; top: 14px; bottom: 14px; inset-inline-start: 9px; width: 2px; background: var(--l); }
+.ti { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; }
+.ti::before { content: ""; position: absolute; inset-inline-start: -21px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--b); border: 2px solid var(--m); }
+.ti .tm { width: 62px; flex: none; font-size: 13px; color: var(--m); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.ti .bd { flex: 1; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.ti .bd small { display: block; font-weight: 400; font-size: 12px; color: var(--m); }
+.ti.past { opacity: .45; }
+.ti.past::before { background: var(--m); }
+.ti.nx::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--soft); }
+.ti.nx .bd { color: var(--accent); }
+.ti.card .bd { background: var(--s); border-radius: 14px; padding: 10px 12px; }
+.ti.card.joyc::before { border-color: var(--joy); background: var(--joy); }
+.ti.card.duac::before { border-color: var(--accent); }
+.now { position: relative; display: flex; align-items: center; gap: 8px; margin: 2px 0; font-size: 11.5px; font-weight: 800; color: #d64545; }
+.now::before { content: ""; position: absolute; inset-inline-start: -22px; width: 12px; height: 12px; border-radius: 50%; background: #d64545; }
+.now::after { content: ""; flex: 1; height: 2px; background: #d64545; opacity: .6; }
+.btnmini { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--soft); border-radius: 999px; padding: 2px 10px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 12px 14px 0; text-align: center; }
+.week div { border-radius: 14px; padding: 6px 0; line-height: 1.25; }
+.week span { display: block; font-size: 10.5px; color: var(--m); }
+.week b { font-size: 16px; }
+.week small { display: block; font-size: 9.5px; color: var(--m); }
+.week .sel { background: var(--accent); color: var(--ai); }
+.week .sel span, .week .sel small { color: inherit; opacity: .85; }
+.week i { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--c); margin: 2px auto 0; }
+.agd { margin: 14px 14px 0; }
+.agd h4 { font-size: 13px; color: var(--m); margin: 14px 6px 6px; font-weight: 700; }
+
+/* --- C: يوم بيوم --- */
+.dp { position: absolute; inset: 0 0 62px 0; padding: 46px 22px 16px; display: flex; flex-direction: column; }
+.dp.joyday { background: color-mix(in srgb, var(--joy) 16%, var(--b)); }
+.dp .top { display: flex; justify-content: space-between; font-size: 13px; color: var(--m); }
+.dp .num { font-size: 118px; font-weight: 800; line-height: .95; letter-spacing: 0; margin-top: 14px; font-variant-numeric: tabular-nums; }
+.dp .mo { font-size: 24px; font-weight: 800; line-height: 1.3; }
+.dp .gd { font-size: 14px; color: var(--m); }
+.dp .moon { position: absolute; top: 92px; inset-inline-end: 22px; width: 74px; height: 74px; }
+.dp .evc { margin-top: 18px; background: var(--s); border-radius: 18px; padding: 12px 14px; font-size: 14.5px; font-weight: 700; display: flex; gap: 10px; align-items: center; }
+.dp .evc small { display: block; font-weight: 400; font-size: 12px; color: var(--m); }
+.dp .tt { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dp .tt div { background: var(--s); border-radius: 14px; padding: 8px; text-align: center; line-height: 1.3; }
+.dp .tt span { display: block; font-size: 11px; color: var(--m); }
+.dp .tt b { font-size: 15px; }
+.dp .tt .nx { background: var(--accent); color: var(--ai); }
+.dp .tt .nx span { color: inherit; opacity: .85; }
+.dp .pager { display: flex; justify-content: center; gap: 5px; margin-top: auto; padding-top: 10px; }
+.dp .dd { margin-top: 12px; background: var(--s); border-radius: 16px; overflow: hidden; }
+.dp .dd .rw { padding: 9px 12px; min-height: 0; font-size: 14px; }
+.dp .pager i { width: 6px; height: 6px; border-radius: 50%; background: var(--m); opacity: .35; }
+.dp .pager i.on { opacity: 1; width: 18px; border-radius: 3px; background: var(--accent); }
+.peek { position: absolute; top: 60px; bottom: 120px; inset-inline-end: -1px; width: 10px; border-radius: 10px 0 0 10px; background: color-mix(in srgb, var(--joy) 40%, var(--b)); }
+</style>
+
+<div class="wrap">
+  <h1>ثلاث أفكار جديدة لواجهة الهادي</h1>
+  <p class="lead">كل فكرة تغيّر طريقة ترتيب المعلومات والتنقل، مو بس الألوان. الثلاث بنفس الأسلوب البسيط وبنفس ألوان التطبيق، ومعروضة على يوم واحد: الخميس 29 جمادى الآخرة، الساعة 3:20 م. الليلة ليلة الجمعة، وبكرة 1 رجب (حسب تقويم الحوزة المعلن).</p>
+
+  <section class="sec">
+    <h2>١. الويدجت</h2>
+    <p class="idea">الشاشة الرئيسية مثل ويدجت الآيفون: مربعات بأحجام مختلفة، وكل مربع يجاوب سؤال واحد بنظرة. المناسبة بلونها، والصلاة القادمة بحلقة تمتلئ، وطور القمر، والمسبحة. تضغط أي مربع يفتح تفاصيله.</p>
+    <div class="frames" id="fA"></div>
+    <div class="pts"><div><b>الأقوى</b>كثافة عالية بدون زحمة: كل شي بنظرة، وشكل مألوف لمستخدم الآيفون.</div><div><b>الحذر</b>المربعات الصغيرة ما تتحمل نصوص طويلة (أسماء المناسبات الطويلة تنقص).</div></div>
+  </section>
+
+  <section class="sec">
+    <h2>٢. جدول اليوم</h2>
+    <p class="idea">يومك على خط زمني واحد من الفجر لمنتصف الليل، وخط أحمر يبيّن «الآن». الصلوات والأعمال (كميل بعد المغرب) ودخول الشهر كلها على نفس الخط بترتيبها. والتقويم صار أسبوعاً تسحبه مع قائمة مواعيد تحته.</p>
+    <div class="frames" id="fB"></div>
+    <div class="pts"><div><b>الأقوى</b>يجاوب «وش عندي اليوم ومتى؟» مباشرة، ويربط الأعمال بأوقاتها.</div><div><b>الحذر</b>المناسبات البعيدة (بعد أسبوع) تبان أقل؛ تظهر فقط في الشريط فوق.</div></div>
+  </section>
+
+  <section class="sec">
+    <h2>٣. يوم بيوم</h2>
+    <p class="idea">كل يوم صفحة كاملة مثل ورقة التقويم المعلّقة، بس حديثة: رقم اليوم الهجري كبير، وطور القمر الحقيقي، ومناسبة اليوم، والأوقات. تسحب يمين ويسار بين الأيام، والصفحة تتلوّن بنوع مناسبتها (يوم الولادة أخضر، ويوم الشهادة عنابي).</p>
+    <div class="frames" id="fC"></div>
+    <div class="pts"><div><b>الأقوى</b>أبسط الثلاثة وأوضحها هوية: تفتح التطبيق فتشوف «اليوم» كورقة، وتقلب للأيام الجاية بإصبعك.</div><div><b>الحذر</b>معلومات أقل في الشاشة الأولى؛ الأدعية والمسبحة تبقى في تبويباتها.</div></div>
+  </section>
+
+  <section class="sec">
+    <h2>المقارنة</h2>
+    <div class="tw"><table>
+      <thead><tr><th></th><th>الويدجت</th><th>جدول اليوم</th><th>يوم بيوم</th></tr></thead>
+      <tbody>
+        <tr><th>أول ما تفتح</th><td>كل شي بنظرة</td><td>يومك بالترتيب الزمني</td><td>ورقة اليوم</td></tr>
+        <tr><th>التنقل</th><td>تضغط المربع</td><td>تمرّر الخط الزمني</td><td>تسحب بين الأيام</td></tr>
+        <tr><th>المناسبة القادمة</th><td>مربع كبير ملوّن</td><td>شريط أعلى الشاشة</td><td>تلوين الصفحة نفسها</td></tr>
+        <tr><th>الكثافة</th><td>عالية</td><td>متوسطة</td><td>منخفضة</td></tr>
+      </tbody>
+    </table></div>
+    <p class="lead" style="margin-top:18px">اختر وحدة، أو امزج (مثلاً: الويدجت للرئيسية، وجدول الأسبوع للتقويم). كل الأفكار تشتغل بالوضع الفاتح والداكن.</p>
+  </section>
+</div>
+
+<script>
+const I = {
+  today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  cal: '<path d="M7 2v3M17 2v3M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',
+  book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  more: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  beads: '<circle cx="12" cy="4.5" r="2"/><circle cx="6.5" cy="8.5" r="2"/><circle cx="17.5" cy="8.5" r="2"/><circle cx="8" cy="14.5" r="2"/><circle cx="16" cy="14.5" r="2"/><path d="M12 16.5v5"/>'
+};
+const sv = (k) => '<svg viewBox="0 0 24 24">' + I[k] + '</svg>';
+const tabs = (on) => '<nav class="tb">' + [['today','اليوم'],['cal','التقويم'],['book','الأدعية'],['more','المزيد']].map(([k,n]) => '<span class="' + (k === on ? 'on' : '') + '">' + sv(k) + n + '</span>').join('') + '</nav>';
+const frame = (html, on, cap, dark) => '<div class="ph"><div class="scr' + (dark ? ' dark' : '') + '">' + html + tabs(on) + '</div><p class="cap">' + cap + '</p></div>';
+const T = [['الفجر','4:58'],['الشروق','6:13'],['الظهر','11:30'],['الغروب','4:46'],['المغرب','5:01'],['الليل','11:29']];
+const strip = () => '<div class="strip6">' + T.map((t, i) => '<div class="' + (i < 3 ? 'past' : i === 3 ? 'nx' : '') + '"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>').join('') + '</div>';
+function moon(d, size, lit, dark) {
+  const p = (d - 0.5) / 29.53, k = Math.cos(2 * Math.PI * p), r = 10, rx = (k > 0 ? Math.min(k, 0.78) : Math.abs(k)) * r;   // حد أدنى لعرض الهلال حتى يُرى
+  const path = 'M0,' + (-r) + ' A' + r + ',' + r + ' 0 0 1 0,' + r + ' A' + rx.toFixed(2) + ',' + r + ' 0 0 ' + (k >= 0 ? 0 : 1) + ' 0,' + (-r) + 'Z';
+  return '<svg viewBox="-11 -11 22 22" width="' + size + '" height="' + size + '"><circle r="10" fill="' + dark + '" stroke="var(--l)" stroke-width=".6"/><path transform="' + (p < 0.5 ? '' : 'scale(-1,1)') + '" d="' + path + '" fill="' + lit + '"/></svg>';
+}
+
+/* ===== A ===== */
+const ring = (frac) => '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--f)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="' + (100.5 * (1 - frac)).toFixed(1) + '"/></svg>';
+const aHome = '<div class="in"><div class="lt"><h3>29 جمادى الآخرة</h3><div class="s">الخميس، 10 ديسمبر 2026 · 1448هـ</div></div>' +
+  '<div class="wg">' +
+  '<div class="w full tint joy"><div class="k"><span class="dot joy"></span>المناسبة القادمة</div><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:10px"><div><div class="t" style="font-size:18px">ولادة الإمام محمد الباقر (ع)</div><div class="m">غرة رجب · الجمعة 11 ديسمبر</div></div><div class="big" style="color:var(--joy);font-size:30px">غداً</div></div></div>' +
+  '<div class="w"><div class="k">الغروب</div><div class="ring">' + ring(0.74) + '<b>4:46</b></div><div class="m" style="text-align:center">بعد ساعة و26 د</div></div>' +
+  '<div class="w"><div class="k">القمر</div><div style="margin:8px auto 0">' + moon(29, 58, 'var(--eid)', 'var(--f)') + '</div><div class="t" style="text-align:center;margin-top:6px">آخر الشهر</div><div class="m" style="text-align:center">رجب يبدأ مع المغرب</div></div>' +
+  '<div class="w full"><div class="k">مواقيت اليوم</div>' + strip() + '</div>' +
+  '<div class="w tint" style="--c:var(--accent)"><div class="k">الليلة</div><div class="ic" style="margin-top:8px">' + sv('book') + '</div><div class="t" style="margin-top:auto">دعاء كميل</div><div class="m">ليلة الجمعة</div></div>' +
+  '<div class="w"><div class="k">المسبحة</div><div class="ring">' + ring(0.34) + '<b>34</b></div><div class="m" style="text-align:center">الحمد لله · 0 من 33</div></div>' +
+  '</div></div>';
+const aCal = '<div class="in"><div class="lt"><h3>التقويم</h3><div class="s">جمادى الآخرة 1448 · 29 يوماً</div></div><div class="wg">' +
+  '<div class="w full"><div class="k">نوفمبر – ديسمبر 2026</div><div class="mgrid">' + ['سبت','أحد','اثن','ثلا','أرب','خمس','جمع'].map(d => '<i>' + d + '</i>').join('') +
+  '<b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b><b class="v"></b>' +
+  Array.from({ length: 29 }, (_, i) => { const d = i + 1; const cls = d === 29 ? 'to' : d === 3 ? 'e grief' : d === 20 ? 'e joy' : ''; return '<b class="' + cls + '">' + d + '</b>'; }).join('') + '</div></div>' +
+  '<div class="w tint grief"><div class="k"><span class="dot grief"></span>3 جمادى الآخرة</div><div class="t" style="margin-top:auto">استشهاد الزهراء (ع)</div><div class="m">الرواية الثانية</div></div>' +
+  '<div class="w tint joy"><div class="k"><span class="dot joy"></span>20 جمادى الآخرة</div><div class="t" style="margin-top:auto">ولادة الزهراء (ع)</div><div class="m">الثلاثاء 1 ديسمبر</div></div>' +
+  '</div></div>';
+document.getElementById('fA').innerHTML = frame(aHome, 'today', 'الرئيسية') + frame(aCal, 'cal', 'التقويم') + frame(aHome, 'today', 'الرئيسية — داكن', true);
+
+/* ===== B ===== */
+const bHome = '<div class="in"><div class="lt"><h3>29 جمادى الآخرة</h3><div class="s">الخميس، 10 ديسمبر 2026 · 1448هـ</div></div>' +
+  '<div class="pill joy"><span class="n">غداً</span><div class="x">ولادة الإمام محمد الباقر (ع)<small>غرة رجب · الجمعة 11 ديسمبر</small></div></div>' +
+  '<div class="lbl">اليوم</div><div class="tl">' +
+  '<div class="ti past"><span class="tm">4:58 ص</span><div class="bd">الفجر</div></div>' +
+  '<div class="ti past"><span class="tm">6:13 ص</span><div class="bd">الشروق</div></div>' +
+  '<div class="ti past"><span class="tm">11:30 ص</span><div class="bd">الظهر</div></div>' +
+  '<div class="now">الآن 3:20 م</div>' +
+  '<div class="ti nx"><span class="tm">4:46 م</span><div class="bd">الغروب<small>بعد ساعة و26 دقيقة</small></div></div>' +
+  '<div class="ti"><span class="tm">5:01 م</span><div class="bd">المغرب</div></div>' +
+  '<div class="ti card joyc"><span class="tm">5:01 م</span><div class="bd">يبدأ شهر رجب<small>ليلة ولادة الإمام الباقر (ع) · يوم صالح</small></div></div>' +
+  '<div class="ti card duac"><span class="tm">بعد المغرب</span><div class="bd">ليلة الجمعة: دعاء كميل<small>وزيارة الإمام الحسين (ع)</small><span class="btnmini">اقرأ</span></div></div>' +
+  '<div class="ti"><span class="tm">11:29 م</span><div class="bd">منتصف الليل</div></div>' +
+  '</div></div>';
+const wk = [['خمس','29','10',''],['جمع','1','11','joy'],['سبت','2','12',''],['أحد','3','13','grief'],['اثن','4','14',''],['ثلا','5','15',''],['أرب','6','16','']];
+const bCal = '<div class="in"><div class="lt"><h3>رجب 1448</h3><div class="s">ديسمبر 2026 · اسحب للأسبوع التالي</div></div>' +
+  '<div class="week">' + wk.map((w, i) => '<div class="' + (i === 1 ? 'sel ' : '') + w[3] + '"><span>' + w[0] + '</span><b>' + w[1] + '</b><small>' + w[2] + '</small>' + (w[3] ? '<i></i>' : '<i style="visibility:hidden"></i>') + '</div>').join('') + '</div>' +
+  '<div class="agd"><h4>الجمعة 1 رجب · 11 ديسمبر</h4><div class="grp">' +
+  '<div class="rw"><span class="dot joy"></span><div class="x">ولادة الإمام محمد الباقر (ع)<small>غرة رجب · يوم صالح</small></div></div>' +
+  '<div class="rw"><span class="ic">' + sv('book') + '</span><div class="x">دعاء الندبة<small>يوم الجمعة</small></div></div>' +
+  '<div class="rw"><span class="ic">' + sv('book') + '</span><div class="x">دعاء السمات<small>آخر ساعة من نهار الجمعة</small></div></div></div>' +
+  '<h4>الأحد 3 رجب · 13 ديسمبر</h4><div class="grp"><div class="rw"><span class="dot grief"></span><div class="x">استشهاد الإمام علي الهادي (ع)</div><span class="v">بعد 3 أيام</span></div>' +
+  '<div class="rw"><span class="ic">' + sv('book') + '</span><div class="x">زيارة الإمام علي الهادي (ع)</div></div></div></div></div>';
+document.getElementById('fB').innerHTML = frame(bHome, 'today', 'الرئيسية: الخط الزمني') + frame(bCal, 'cal', 'التقويم: أسبوع + مواعيد') + frame(bHome, 'today', 'الرئيسية — داكن', true);
+
+/* ===== C ===== */
+const T2 = [['الفجر','4:59'],['الشروق','6:15'],['الظهر','11:31'],['الغروب','4:47'],['المغرب','5:02'],['الليل','11:31']];
+const tt = (nx, TT) => '<div class="tt">' + (TT || T).map((t, i) => '<div class="' + (i === nx ? 'nx' : '') + '"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>').join('') + '</div>';
+const cToday = '<div class="dp"><div class="top"><span>الخميس 10 ديسمبر</span><span>المنامة</span></div>' +
+  '<div class="num">29</div><div class="mo">جمادى الآخرة 1448</div><div class="gd">آخر يوم في الشهر</div>' +
+  '<div class="moon">' + moon(29, 74, 'var(--eid)', 'var(--f)') + '</div>' +
+  '<div class="evc"><span class="dot joy"></span><div>غداً: ولادة الإمام محمد الباقر (ع)<small>الليلة ليلة الجمعة · دعاء كميل</small></div></div>' +
+  tt(3) + '<div class="dd"><div class="rw"><span class="ic">' + sv('book') + '</span><div class="x">دعاء كميل<small>الليلة، ليلة الجمعة</small></div></div><div class="rw"><span class="ic">' + sv('beads') + '</span><div class="x">تسبيح الزهراء (ع)<small>بعد كل صلاة</small></div></div></div>' + '<div class="pager"><i></i><i class="on"></i><i></i><i></i></div></div><div class="peek"></div>';
+const cNext = '<div class="dp joyday"><div class="top"><span>الجمعة 11 ديسمبر</span><span>المنامة</span></div>' +
+  '<div class="num" style="color:var(--joy)">1</div><div class="mo">رجب 1448</div><div class="gd">غرة الشهر · يوم صالح</div>' +
+  '<div class="moon">' + moon(1, 74, 'var(--eid)', 'var(--f)') + '</div>' +
+  '<div class="evc"><span class="dot joy"></span><div>ولادة الإمام محمد الباقر (ع)<small>غرة رجب · يوم صالح</small></div></div>' +
+  tt(-1, T2) + '<div class="dd"><div class="rw"><span class="ic">' + sv('book') + '</span><div class="x">دعاء الندبة<small>يوم الجمعة</small></div></div><div class="rw"><span class="ic">' + sv('book') + '</span><div class="x">دعاء السمات<small>آخر ساعة من نهار الجمعة</small></div></div></div>' + '<div class="pager"><i></i><i></i><i class="on"></i><i></i></div></div>';
+document.getElementById('fC').innerHTML = frame(cToday, 'today', 'اليوم') + frame(cNext, 'today', 'بعد السحب: 1 رجب (يوم ولادة)') + frame(cToday, 'today', 'اليوم — داكن', true);
+</script>
