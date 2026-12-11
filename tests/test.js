@@ -41,10 +41,14 @@ Object.keys(ref).forEach(k => assert(Math.abs(t[k] - ref[k]) < 2 / 60, k + ' ' +
 assert(t.fajr < t.sunrise && t.sunrise < t.dhuhr && t.dhuhr < t.sunset && t.sunset < t.maghrib && t.maghrib < t.midnight);
 assert(t.midnight > 22 && t.midnight < 24);
 
-// المناسبات
-const m29 = E.on(2, 29, 29).map(e => e.title).join();
-assert(m29.includes('الرضا'));                      // ٣٠ صفر ينتقل إلى ٢٩
-assert(!E.on(2, 29, 30).map(e => e.title).join().includes('الرضا'));
+// المناسبات (حسب تقويم حوزة الهدى: الأسود والأخضر)
+const has = (m, d, len, w) => E.on(m, d, len).some(e => e.title.includes(w));
+assert(has(7, 2, 30, 'الهادي') && E.on(7, 2, 30).some(e => e.type === 'joy'));       // مولد الهادي 2 رجب
+assert(has(7, 3, 30, 'الهادي') && E.on(7, 3, 30).some(e => e.type === 'grief'));
+assert(has(2, 7, 30, 'الحسن المجتبى'));                                                // 7 صفر
+assert(has(2, 17, 30, 'الرضا'));                                                       // 17 صفر
+assert(has(2, 28, 30, 'الرسول الأعظم') && !has(2, 28, 30, 'الحسن المجتبى'));
+assert(has(4, 4, 30, 'العسكري'));                                                      // 4 ربيع الآخر
 assert(E.on(1, 10, 30).some(e => e.title.includes('عاشوراء')));
 assert(E.LIST.every(e => e.m >= 1 && e.m <= 12 && e.d >= 1 && e.d <= 30 && E.TYPE_LABEL[e.type]));
 // معايرة على جدول حوزة الهدى (جمادى الآخرة ١٤٤٨، ١٢ نوفمبر → ١١ ديسمبر ٢٠٢٦)
