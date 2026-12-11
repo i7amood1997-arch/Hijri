@@ -1,11 +1,19 @@
 name: تحديث بدايات الشهور
 
-# يفحص موقع حوزة الهدى ثلاث مرات يومياً؛ إذا نزل جدول شهر جديد يحدّث js/calendar-data.js
-# ويرفع الملفات، فيتحدّث الموقع تلقائياً.
+# يفحص موقع حوزة الهدى ثلاث مرات يومياً:
+#  1) إذا نزل جدول شهر جديد: يحدّث بداية الشهر والأيام الصالحة ويرفعها.
+#  2) يقارن مناسبات التطبيق (الأسود والأخضر) بألوان صفوف الجدول؛ أي اختلاف = فشل التشغيل
+#     وإيميل من GitHub، ويظهر اليوم المفقود في التطبيق كمناسبة بلا اسم حتى تُسمّى.
+# ويعمل الفحص أيضاً عند أي تعديل على المناسبات (push)، حتى لا يدخل خطأ جديد.
 on:
   schedule:
     - cron: '23 5,11,17 * * *'
   workflow_dispatch:
+  push:
+    paths:
+      - 'js/events.js'
+      - 'scripts/check-events.js'
+      - 'scripts/event-exceptions.json'
 
 permissions:
   contents: write
@@ -19,6 +27,8 @@ jobs:
     runs-on: ubuntu-24.04   # مثبّت: نسخة poppler هنا (24.02) هي اللي اختُبر عليها المحلل
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,12 +37,13 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq poppler-utils poppler-data
           pdftotext -v 2>&1 | head -1
-          dpkg -l | grep -E 'poppler' | awk '{print $2, $3}'
-      - name: فحص الجداول الجديدة
-        run: node scripts/update-months.js
       - name: اختبارات
         run: node tests/test.js
+      - name: فحص الجداول الجديدة
+        if: github.event_name != 'push'
+        run: node scripts/update-months.js
       - name: رفع التحديث
+        if: github.event_name != 'push'
         run: |
           if git diff --quiet; then echo "لا تغيير"; exit 0; fi
           git config user.name "github-actions[bot]"
@@ -40,3 +51,21 @@ jobs:
           git add js/calendar-data.js sw.js
           git commit -m "تحديث بدايات الشهور من تقويم حوزة الهدى"
           git push
+      - name: مقارنة المناسبات بجداول الحوزة
+        id: events
+        continue-on-error: true
+        run: node scripts/check-events.js --write
+      - name: رفع الأيام المفقودة (تظهر في التطبيق كمناسبة بلا اسم)
+        if: github.event_name != 'push'
+        run: |
+          if git diff --quiet; then echo "لا تغيير"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/calendar-data.js
+          git commit -m "أيام لوّنتها الحوزة ولا مناسبة لها بعد (تحتاج تسمية)"
+          git push
+      - name: إنذار إذا اختلفت المناسبات
+        if: steps.events.outcome == 'failure'
+        run: |
+          echo "::error::مناسبات التطبيق لا تطابق جدول حوزة الهدى. راجع خطوة المقارنة أعلاه، وأخبر Claude ليصحّحها."
+          exit 1

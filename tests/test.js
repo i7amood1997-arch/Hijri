@@ -126,4 +126,24 @@ assert.throws(() => U.parseSalih('<page width="595" height="842"></page>'));   /
 // البيانات المخزنة معقولة
 Object.keys(CD.SALIH).forEach(k => assert(CD.SALIH[k].length >= 8 && CD.SALIH[k].every(d => d >= 1 && d <= 30)));
 
+
+// كاشف مناسبات الحوزة (scripts/check-events.js): تصنيف ألوان الصفوف والمقارنة
+const CE = require('../scripts/check-events.js');
+assert.strictEqual(CE.classify([20, 20, 20]), 'black');
+assert.strictEqual(CE.classify([198, 240, 200]), 'green');      // أخضر فاتح كصفوف الولادات
+assert.strictEqual(CE.classify([214, 214, 214]), 'gray');
+assert.strictEqual(CE.classify([255, 255, 255]), 'none');
+// مولد الهادي (ع) في 2 رجب لازم يطابق الأخضر، والشهادة في 3 رجب تطابق الأسود
+assert.deepStrictEqual(CE.compare(7, 30, { 2: 'green', 3: 'black' }, []).filter(p => p.d === 2 || p.d === 3), []);
+// غياب مناسبة لوّنتها الحوزة = MISSING (هذا اللي كان ناقصاً)
+assert(CE.compare(7, 30, { 5: 'green' }, []).some(p => p.kind === 'MISSING' && p.d === 5));
+// مناسبة عندنا ولا تلوّنها الحوزة = EXTRA، إلا إذا مكتوبة في الاستثناءات
+assert(CE.compare(7, 30, {}, []).some(p => p.kind === 'EXTRA' && p.d === 1));
+assert(!CE.compare(3, 30, {}, [{ m: 3, d: 9 }, { m: 3, d: 12 }]).some(p => p.d === 9 || p.d === 12));
+// شبكة الأمان: يوم لوّنته الحوزة ولا نعرفه يظهر كمناسبة بلا اسم
+const CDx = require('../js/calendar-data.js'); CDx.EXTRA['9999-7-5'] = 'joy'; globalThis.CalendarData = CDx;
+assert(E.on(7, 5, 30, 9999).some(e => e.pending && e.type === 'joy'));
+assert(!E.on(7, 5, 30, 1448).some(e => e.pending));
+delete CDx.EXTRA['9999-7-5'];
+
 console.log('كل الاختبارات نجحت ✔');

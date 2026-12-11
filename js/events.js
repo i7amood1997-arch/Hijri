@@ -18,9 +18,10 @@
     { m: 2, d: 7, type: 'joy', title: 'ولادة الإمام موسى الكاظم (ع)', note: 'لم يرد في تقويم حوزة الهدى' },
     { m: 2, d: 20, type: 'grief', title: 'الأربعينية — أربعين الإمام الحسين (ع)' },
     { m: 2, d: 28, type: 'grief', title: 'استشهاد الرسول الأعظم محمد (ص) سنة 11هـ' },
+    { m: 2, d: 29, type: 'grief', title: 'كشف بيت السيدة فاطمة الزهراء (ع) سنة 11هـ' },
     { m: 2, d: 17, type: 'grief', title: 'استشهاد الإمام علي الرضا (ع) سنة 203هـ', note: 'حسب تقويم حوزة الهدى؛ وقيل آخر صفر' },
     // ربيع الأول
-    { m: 3, d: 1, type: 'grief', title: 'هجرة النبي (ص) وليلة المبيت', note: 'ليلة مبيت الإمام علي (ع) على فراش النبي (ص)', night: true },
+    { m: 3, d: 1, type: 'history', title: 'هجرة النبي (ص) وليلة المبيت', note: 'ليلة مبيت الإمام علي (ع) على فراش النبي (ص)', night: true },
     { m: 3, d: 8, type: 'grief', title: 'استشهاد الإمام الحسن العسكري (ع)' },
     { m: 3, d: 9, type: 'joy', title: 'عيد الزهراء (ع) — بداية إمامة الإمام المهدي (عج)', note: 'من المناسبات المشهورة في الأوساط الشيعية' },
     { m: 3, d: 12, type: 'joy', title: 'بداية أسبوع الوحدة الإسلامية', note: 'ولادة النبي (ص) عند إخواننا أهل السنة' },
@@ -81,14 +82,20 @@
 
   const TYPE_LABEL = {
     joy: 'مناسبة فرح', grief: 'مناسبة حزن', eid: 'عيد',
-    ibadah: 'أعمال وعبادات', month: 'غرة شهر'
+    ibadah: 'أعمال وعبادات', month: 'غرة شهر', history: 'حدث تاريخي'
   };
 
   // مناسبات يوم هجري معيّن. اليوم ٣٠ يُنقل إلى ٢٩ إذا كان الشهر ٢٩ يوماً.
-  function on(m, d, monthLen) {
-    return LIST.filter(function (e) {
+  // y اختياري: إن وُجد، تُضاف أيام لوّنتها الحوزة ولا تعرفها القائمة (شبكة أمان؛ انظر scripts/check-events.js)
+  function on(m, d, monthLen, y) {
+    const out = LIST.filter(function (e) {
       return e.m === m && (e.d === d || (e.d === 30 && monthLen === 29 && d === 29));
     });
+    const CD = root.CalendarData, kind = CD && CD.EXTRA && y ? CD.EXTRA[y + '-' + m + '-' + d] : null;
+    if (kind && !out.some(function (e) { return e.type === kind || (kind === 'joy' && e.type === 'eid'); })) {
+      out.push({ m: m, d: d, type: kind, title: kind === 'joy' ? 'مناسبة فرح حسب تقويم حوزة الهدى' : 'مناسبة حزن حسب تقويم حوزة الهدى', note: 'اسم المناسبة قيد الإضافة', pending: true });
+    }
+    return out;
   }
 
   const api = { LIST: LIST, TYPE_LABEL: TYPE_LABEL, on: on };

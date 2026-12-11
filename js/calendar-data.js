@@ -36,6 +36,12 @@
   };
   // END-SALIH
 
+  // أيام لوّنتها الحوزة (أخضر joy / أسود grief) ولا مناسبة لها عندنا بعد. يكتبها scripts/check-events.js
+  // BEGIN-EXTRA
+  const EXTRA = {
+  };
+  // END-EXTRA
+
   // إعدادات الحساب المطابقة لجداول الحوزة (قيست على جدول جمادى الآخرة ١٤٤٨، الفرق أقل من دقيقة)
   const PRAYER_PROFILES = {
     hawza: { fajr: 16.5, midnight: 'sunrise' },   // منتصف الليل = بين الغروب والشروق
@@ -51,7 +57,7 @@
     return out;
   }
 
-  const api = { HAWZA: HAWZA, SALIH: SALIH, PRAYER_PROFILES: PRAYER_PROFILES, toJdnMap: toJdnMap };
+  const api = { HAWZA: HAWZA, SALIH: SALIH, EXTRA: EXTRA, PRAYER_PROFILES: PRAYER_PROFILES, toJdnMap: toJdnMap };
   root.CalendarData = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

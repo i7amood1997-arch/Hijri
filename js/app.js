@@ -115,7 +115,7 @@
     const out = [];
     for (let j = fromJdn; j < fromJdn + days && out.length < limit; j++) {
       const h = hj.fromJdn(j);
-      E.on(h.m, h.d, hj.monthLength(h.y, h.m)).forEach(function (ev) { if (!filter || filter(ev)) out.push({ jdn: j, h: h, ev: ev }); });
+      E.on(h.m, h.d, hj.monthLength(h.y, h.m), h.y).forEach(function (ev) { if (!filter || filter(ev)) out.push({ jdn: j, h: h, ev: ev }); });
     }
     return out;
   }
@@ -343,7 +343,7 @@
     });
   }
   function daySheet(jdn) {
-    const h = hj.fromJdn(jdn), len = hj.monthLength(h.y, h.m), evs = E.on(h.m, h.d, len);
+    const h = hj.fromJdn(jdn), len = hj.monthLength(h.y, h.m), evs = E.on(h.m, h.d, len, h.y);
     const extra = [];
     if (isSalih(h)) extra.push('من الأيام الصالحة حسب تقويم الحوزة');
     if ((h.d === 13 || h.d === 14 || h.d === 15) && h.m !== 9 && h.m !== 12) extra.push('من الأيام البيض: يُستحب صيامها');
@@ -417,7 +417,7 @@
         return '<span class="pi" data-k="' + p.k + '"><span>' + SHORT[p.k] + '</span><b>' + clockShort(tm[p.k]) + '</b></span>';
       }).join('') + '</span></button>';
       // الدعاء المقترح
-      const c = { wd: wd, m: h.m, d: h.d, titles: E.on(h.m, h.d, len).map(function (e) { return e.title; }) };
+      const c = { wd: wd, m: h.m, d: h.d, titles: E.on(h.m, h.d, len, h.y).map(function (e) { return e.title; }) };
       const sug = DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); });
       if (sug.length) {
         const x = sug[0];
@@ -474,7 +474,7 @@
     all: null,
     joy: function (ev) { return ev.type === 'joy'; },
     grief: function (ev) { return ev.type === 'grief'; },
-    other: function (ev) { return ev.type === 'eid' || ev.type === 'ibadah' || ev.type === 'month'; }
+    other: function (ev) { return ev.type === 'eid' || ev.type === 'ibadah' || ev.type === 'month' || ev.type === 'history'; }
   };
   function gridHtml(y, m) {
     const t = now();
@@ -482,7 +482,7 @@
     let g = ['سبت', 'أحد', 'اثن', 'ثلا', 'أرب', 'خمس', 'جمع'].map(function (n) { return '<div class="wd">' + n + '</div>'; }).join('');
     for (let i = 0; i < lead; i++) g += '<div class="cell void"></div>';
     for (let d = 1; d <= len; d++) {
-      const j = start + d - 1, evs = E.on(m, d, len), wd = H.weekday(j);
+      const j = start + d - 1, evs = E.on(m, d, len, y), wd = H.weekday(j);
       g += '<button class="cell ' + (evs.length ? typeClass(evs[0].type) : '') + (wd === 5 ? ' fri' : '') + (j === t.jdn ? ' today' : '') + '" data-a="day" data-j="' + j + '" aria-label="' + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + (evs.length ? '، ' + esc(evs[0].title) : '') + '">' +
         '<span class="nn">' + ar(d) + '</span><span class="gg">' + ar(H.jdnToGreg(j).d) + '</span>' + (evs.length ? '<i class="ev"></i>' : '') + '</button>';
     }
@@ -498,7 +498,7 @@
     const start = hj.monthStart(y, m), len = hj.monthLength(y, m), t = now();
     let out = '';
     for (let d = 1; d <= len; d++) {
-      E.on(m, d, len).forEach(function (ev) {
+      E.on(m, d, len, y).forEach(function (ev) {
         const j = start + d - 1, tt = splitTitle(ev.title);
         out += '<button class="w tint ' + typeClass(ev.type) + '" data-a="occAt" data-j="' + j + '" data-title="' + esc(ev.title) + '"><span class="k"><span class="dot ' + typeClass(ev.type) + '"></span>' + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + '</span><span class="t bot">' + esc(tt[0]) + '</span><span class="m">' + (tt[1] ? esc(tt[1]) : fmtG(j, true, false)) + (j >= t.jdn ? ' · ' + daysRel(j - t.jdn) : '') + '</span></button>';
       });
@@ -509,7 +509,7 @@
     const start = hj.monthStart(y, m), len = hj.monthLength(y, m), t = now();
     let out = '';
     for (let d = 1; d <= len; d++) {
-      E.on(m, d, len).forEach(function (ev) {
+      E.on(m, d, len, y).forEach(function (ev) {
         const j = start + d - 1;
         const tt = splitTitle(ev.title);
         out += '<button class="row" data-a="occAt" data-j="' + j + '" data-title="' + esc(ev.title) + '"><span class="dot ' + typeClass(ev.type) + '"></span><div class="tx"><div class="t">' + esc(tt[0]) + '</div><div class="s">' + (tt[1] ? esc(tt[1]) + ' · ' : '') + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + ' · ' + fmtG(j, true, false) + '</div></div><div class="v">' + (j >= t.jdn ? daysRel(j - t.jdn) : '') + '</div></button>';
@@ -608,7 +608,7 @@
   SCREENS.duas = {
     title: 'الأدعية والزيارات',
     render: function () {
-      const t = now(), h = hj.fromJdn(t.jdn), c = { wd: H.weekday(t.jdn), m: h.m, d: h.d, titles: E.on(h.m, h.d, hj.monthLength(h.y, h.m)).map(function (e) { return e.title; }) };
+      const t = now(), h = hj.fromJdn(t.jdn), c = { wd: H.weekday(t.jdn), m: h.m, d: h.d, titles: E.on(h.m, h.d, hj.monthLength(h.y, h.m), h.y).map(function (e) { return e.title; }) };
       const sug = DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); });
       let html = '';
       if (sug.length) html += '<div class="sec-h">مقترح لليوم</div><div class="group">' + sug.map(duaRow).join('') + '</div>';
@@ -977,7 +977,7 @@
       case 'occ0': { const u = upcoming(now().jdn, 400, 1)[0]; if (u) occSheet(u); break; }
       case 'occAt': {
         const j = +el.dataset.j, h = hj.fromJdn(j), title = el.dataset.title;
-        const ev = E.on(h.m, h.d, hj.monthLength(h.y, h.m)).filter(function (x) { return x.title === title; })[0];
+        const ev = E.on(h.m, h.d, hj.monthLength(h.y, h.m), h.y).filter(function (x) { return x.title === title; })[0];
         if (ev) occSheet({ jdn: j, h: h, ev: ev });
         break;
       }

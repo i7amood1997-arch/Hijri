@@ -73,18 +73,24 @@ function resolveDate(first, hy, hm) {
 }
 
 /** يستخرج أرقام الأيام الهجرية الصالحة (عمود ✓) من ناتج pdftotext -bbox بالاعتماد على الإحداثيات. */
-function parseSalih(bbox) {
+/** عرض الصفحة وإحداثيات y لأرقام الأيام الهجرية (عمود أقصى اليمين). */
+function dayRows(bbox) {
   const pw = +((bbox.match(/<page width="([\d.]+)"/) || [])[1] || 0);
   if (!pw) throw new Error('لا يوجد عرض صفحة');
   const words = [];
   const re = /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)<\/word>/g;
   let m;
   while ((m = re.exec(bbox))) words.push({ x: +m[1], y: (+m[2] + +m[4]) / 2, t: norm(m[5]) });
-  // أرقام الأيام الهجرية: عمود أقصى اليمين
   const rows = {};
   words.forEach(function (w) {
     if (w.x >= pw * 0.88 && /^\d{1,2}$/.test(w.t) && +w.t >= 1 && +w.t <= 30) rows[+w.t] = w.y;
   });
+  for (let d = 1; d <= 29; d++) if (rows[d] == null) throw new Error('لم أجد رقم اليوم ' + d);
+  return { pw: pw, rows: rows, words: words };
+}
+
+function parseSalih(bbox) {
+  const dr = dayRows(bbox), pw = dr.pw, words = dr.words, rows = dr.rows;
   const have = Object.keys(rows).map(Number);
   for (let d = 1; d <= 29; d++) if (rows[d] == null) throw new Error('لم أجد رقم اليوم ' + d);
   // علامات ✓: رموز خاصة (Private Use) تقع على صف يوم، ونأخذ العمود الأكثر تكراراً
@@ -190,4 +196,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(function (e) { console.error('فشل: ' + e.message); process.exit(1); });
-module.exports = { parseFirstDay, resolveDate, weekdayOf, parseSalih };
+module.exports = { parseFirstDay, resolveDate, weekdayOf, parseSalih, dayRows, fetchPdf, pdfBbox, pdfText };
