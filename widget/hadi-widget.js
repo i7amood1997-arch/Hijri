@@ -2,7 +2,7 @@
 // يسحب حساب التاريخ الهجري والمناسبات من موقع التقويم نفسه، فيتحدث تلقائياً مع تحديثات التقويم،
 // ويحفظ نسخة على الجهاز فيعمل حتى بدون إنترنت.
 //
-// التصميم: سماء ليل، والقمر مرسوم بطوره الحقيقي ليلة المناسبة في الشهر الهجري.
+// التصميم: بسيط على خلفية مسطّحة، والقمر مرسوم بطوره الحقيقي ليلة المناسبة في الشهر الهجري.
 //
 // معامل الويدجت (اختياري): رقم المناسبة. اتركه فارغاً للقادمة، 2 للتي بعدها، 3 وهكذا.
 //   حتى تضيف أكثر من ويدجت بمناسبات مختلفة.
@@ -14,17 +14,14 @@ const BASE = 'https://i7amood1997-arch.github.io/Hijri/';
 const FILES = ['js/hijri.js', 'js/calendar-data.js', 'js/events.js'];
 const TZ = 3;                 // توقيت البحرين
 const REFRESH_HOURS = 6;      // كل كم ساعة نجدد ملفات الحساب من الموقع
-const STYLE = 'night';        // 'night' سماء الليل، 'black' أسود بالكامل
+const STYLE = 'night';        // 'night' كحلي ليلي، 'black' أسود بالكامل
 
 // ---------- الألوان ----------
-const C = {
-  night: '#071019', sky: '#163a55', moon: '#f3e3b0', moonDark: '#1a3044', rim: '#f4e6b8',
-  ink: '#f6efdf', muted: '#9fb3c3', star: '#fdf6de'
-};
-// لون نوع المناسبة: ولادة، شهادة، عيد، غيرها
-// النسخة السوداء: أسود خالص بدون توهج السماء، والقمر الذهبي هو الضوء الوحيد
-const BLACK = { night: '#000000', moonDark: '#1a1d21', muted: '#9a9aa1', ink: '#f5f1e8', star: '#ffffff' };
+const C = { night: '#0d1924', moon: '#f1e2b4', moonDark: '#1e2d3b', rim: '#f4e6b8', ink: '#f4f1ea', muted: '#8d9caa' };
+// النسخة السوداء: أسود خالص، والقمر هو اللون الوحيد
+const BLACK = { night: '#000000', moonDark: '#1f1f23', muted: '#8e8e93' };
 let black = false;
+// لون نوع المناسبة: ولادة، شهادة، عيد، غيرها
 const KIND = { joy: '#62d29f', grief: '#ee8d9c', eid: '#f2c462', info: '#63cdb6' };
 const typeKey = (t) => (t === 'joy' ? 'joy' : t === 'grief' ? 'grief' : t === 'eid' ? 'eid' : 'info');
 
@@ -97,10 +94,6 @@ function canvas(w, h) {
   return c;
 }
 function disc(c, x, y, r, color) { c.setFillColor(color); c.fillEllipse(R(x - r, y - r, r * 2, r * 2)); }
-// توهج ناعم: دوائر متراكبة شفافة
-function glow(c, x, y, r0, r1, hexc, a, steps) {
-  for (let i = 0; i < steps; i++) disc(c, x, y, r1 - (r1 - r0) * (i / steps), col(hexc, a));
-}
 // عرض تقريبي للنص (لاختيار عدد الأسطر والاختصار)
 const estW = (s, size, k) => s.length * size * (k || 0.42);
 function fit(s, w, size) {
@@ -114,22 +107,11 @@ function text(c, s, x, y, w, h, font, color, align) {
   c.drawTextInRect(s, R(x, y, w, h));
 }
 
-// نجوم ثابتة المواقع (مولّد عشوائي ببذرة)
-function stars(c, x0, y0, w, h, count, seed) {
-  let s = seed;
-  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let i = 0; i < count; i++) {
-    const x = x0 + rnd() * w, y = y0 + rnd() * h, r = 0.45 + rnd() * 0.75, a = (0.18 + rnd() * 0.45) * (black ? 0.6 : 1);
-    disc(c, x, y, r, col(C.star, a));
-  }
-}
-
 // القمر بطوره في اليوم الهجري: يزيد من اليمين أول الشهر، ويكتمل في منتصفه، ثم ينقص من اليمين
 function moon(c, cx, cy, r, day, o) {
   o = o || {};
   const lit = o.lit || C.moon, dark = o.dark || C.moonDark;
-  if (o.halo !== false) glow(c, cx, cy, r, r * 1.9, o.haloColor || '#ffe7a3', black ? 0.016 : 0.022, 22);
-  disc(c, cx, cy, r, col(dark, o.darkAlpha == null ? 1 : o.darkAlpha));
+    disc(c, cx, cy, r, col(dark, o.darkAlpha == null ? 1 : o.darkAlpha));
   let p = ((day - 0.5) / 29.53) % 1;
   const waning = p > 0.5;
   if (waning) p = 1 - p;
@@ -160,77 +142,56 @@ function moon(c, cx, cy, r, day, o) {
   const rim = new Path(); rim.addEllipse(R(cx - r, cy - r, r * 2, r * 2)); c.addPath(rim); c.strokePath();
 }
 
-// سماء الليل: أساس داكن + توهج أزرق حول القمر + لمسة بلون نوع المناسبة
-function sky(c, w, h, mx, my, accent) {
-  c.setFillColor(col(C.night)); c.fillRect(R(0, 0, w, h));
-  if (black) return;
-  glow(c, mx, my, 0, Math.max(w, h) * 1.05, C.sky, 0.028, 48);
-  glow(c, mx, my, 0, h * 0.75, accent, 0.012, 24);
-  // تعتيم خفيف أسفل الويدجت ليقرأ النص بوضوح
-  for (let i = 0; i < 12; i++) { c.setFillColor(col(C.night, 0.05)); c.fillRect(R(0, h * (0.5 + i * 0.04), w, h)); }
+// الخلفية: لون واحد مسطّح (كحلي ليلي أو أسود خالص)
+function base(c, w, h) { c.setFillColor(col(C.night)); c.fillRect(R(0, 0, w, h)); }
+const FLAT = { halo: false, craters: false, rimAlpha: 0.16 };
+
+// السطر العلوي: نقطة بلون نوع المناسبة + التاريخ
+function label(c, d, s, x0, x1, y, size) {
+  disc(c, x1 - 2.5, y + size * 0.62, 2.5, col(KIND[d.kind]));
+  text(c, fit(s, x1 - x0 - 10, size), x0, y, x1 - x0 - 10, size + 5, Font.mediumSystemFont(size), col(C.muted), 'right');
+}
+
+// العدّاد: الرقم ووحدته على نفس الخط
+function count(c, d, x0, x1, y, size) {
+  if (d.unit) {
+    text(c, d.big, x0, y, x1 - x0, size * 1.2, Font.semiboldRoundedSystemFont(size), col(C.ink), 'right');
+    const numW = d.big.length * size * 0.58;
+    text(c, d.unit, x0, y + size * 0.5, x1 - x0 - numW - 6, size * 0.4, Font.mediumSystemFont(Math.round(size * 0.27)), col(C.muted), 'right');
+  } else {
+    text(c, d.big, x0, y + size * 0.22, x1 - x0, size * 0.8, Font.semiboldSystemFont(Math.round(size * 0.56)), col(C.ink), 'right');
+  }
+}
+
+// العنوان مثبّت من الأسفل
+function title(c, d, x0, x1, bottom, size) {
+  const w = x1 - x0;
+  let fs = size, lines = Math.ceil(estW(d.title, fs) / w);
+  if (lines > 2) { fs = size - 1.5; lines = Math.min(3, Math.ceil(estW(d.title, fs) / w)); }
+  const lh = fs * 1.3;
+  text(c, d.title, x0, bottom - lines * lh, w, lines * lh + 4, Font.semiboldSystemFont(fs), col(C.ink), 'right');
 }
 
 // ---------- التخطيطات ----------
 function drawSmall(d) {
-  const W = 170, H = 170, P = 16, a = KIND[d.kind];
-  const c = canvas(W, H);
-  const mx = P + 21, my = P + 21;
-  sky(c, W, H, mx, my, a);
-  stars(c, 4, 4, 80, 78, 14, 7);
-  moon(c, mx, my, 20, d.day);
-
-  // العدّاد أعلى اليمين
-  const x0 = 70, cw = W - P - x0;
-  if (d.unit) {
-    text(c, d.big, x0, 6, cw, 62, Font.heavyRoundedSystemFont(52), col(C.ink), 'right');
-    text(c, d.unit, x0, 64, cw, 18, Font.semiboldSystemFont(13), col(a), 'right');
-  } else {
-    text(c, d.big, x0 - 6, 22, cw + 6, 36, Font.heavySystemFont(26), col(a), 'right');
-  }
-
-  // العنوان والتاريخ أسفل
-  let fs = 15;
-  let lines = Math.ceil(estW(d.title, fs) / (W - 2 * P));
-  if (lines > 2) { fs = 13.5; lines = Math.min(3, Math.ceil(estW(d.title, fs) / (W - 2 * P))); }
-  const lh = fs * 1.28, dateY = H - P - 13;
-  text(c, d.title, P, dateY - 5 - lines * lh, W - 2 * P, lines * lh + 4, Font.boldSystemFont(fs), col(C.ink), 'right');
-  text(c, fit(d.hijri + ' · ' + d.greg, W - 2 * P, 11), P, dateY, W - 2 * P, 15, Font.mediumSystemFont(11), col(C.muted), 'right');
+  const W = 170, H = 170, P = 16, c = canvas(W, H);
+  base(c, W, H);
+  moon(c, P + 9, P + 8, 9, d.day, FLAT);
+  label(c, d, d.hijri, P + 24, W - P, P, 12);
+  count(c, d, P, W - P, 38, 56);
+  title(c, d, P, W - P, H - P, 14);
   return c.getImage();
 }
 
 function drawMedium(d) {
-  const W = 364, H = 170, P = 18, a = KIND[d.kind];
-  const c = canvas(W, H);
-  const mx = 82, my = 70;
-  sky(c, W, H, mx, my, a);
-  stars(c, 6, 6, 150, 100, 20, 11);
-  moon(c, mx, my, 34, d.day);
-  // تحت القمر: التاريخ الهجري
-  text(c, d.hijri, 12, 116, 140, 20, Font.semiboldSystemFont(15), col(C.moon), 'center');
-  text(c, d.greg, 12, 137, 140, 15, Font.mediumSystemFont(11), col(C.muted), 'center');
-  // فاصل رفيع
-  c.setFillColor(col(C.rim, 0.09)); c.fillRect(R(162, 26, 0.75, H - 52));
-
-  const x0 = 180, x1 = W - P, cw = x1 - x0;
-  if (d.unit) {
-    const fsN = 46, numW = d.big.length * fsN * 0.6;
-    text(c, d.big, x0, 6, cw, 56, Font.heavyRoundedSystemFont(fsN), col(C.ink), 'right');
-    text(c, d.unit, x0, 32, cw - numW - 8, 20, Font.semiboldSystemFont(14), col(a), 'right');
-  } else {
-    text(c, d.big, x0, 16, cw, 34, Font.heavySystemFont(26), col(a), 'right');
-  }
-
-  let fs = 18;
-  let lines = Math.ceil(estW(d.title, fs) / cw);
-  if (lines > 2) { fs = 15.5; lines = Math.min(3, Math.ceil(estW(d.title, fs) / cw)); }
-  const lh = fs * 1.28;
-  text(c, d.title, x0, 62, cw, lines * lh + 4, Font.boldSystemFont(fs), col(C.ink), 'right');
-
-  if (d.next) {
-    const ny = H - P - 14;
-    disc(c, x1 - 3, ny + 8, 3, col(KIND[d.next.kind]));
-    text(c, fit(d.next.rel + ' · ' + d.next.title, cw - 12, 11), x0, ny, cw - 11, 16, Font.mediumSystemFont(11), col(C.muted), 'right');
-  }
+  const W = 364, H = 170, P = 20, c = canvas(W, H);
+  base(c, W, H);
+  moon(c, P + 44, H / 2, 32, d.day, FLAT);
+  const x0 = 148, x1 = W - P;
+  label(c, d, d.hijri + ' · ' + d.greg, x0, x1, P, 12);
+  count(c, d, x0, x1, 38, 44);
+  title(c, d, x0, x1, d.next ? H - P - 22 : H - P, 16);
+  if (d.next) text(c, fit('التالية ' + d.next.rel + ' · ' + d.next.title, x1 - x0, 11), x0, H - P - 14, x1 - x0, 16, Font.systemFont(11), col(C.muted, 0.8), 'right');
   return c.getImage();
 }
 
