@@ -6,7 +6,7 @@
 <div id="root"></div>
 <script src="scriptable-shim.js"></script>
 <script>
-var O=[['a','1 — الأفق','القمر يطلع من أسفل الويدجت، وفوقه التاريخ الهجري.'],['b','2 — العدّ','رقم رفيع كبير هو محور التصميم.'],['c','3 — الورقة','ورقة تقويم فيها اليوم الهجري وقمره.']];
+var O=[['a','أ — اليوم','بنية ويدجتات آبل: رأس، ثم اسم المناسبة، ثم العدّ أسفل. المتوسط يضيف قائمة «بعدها».'],['b','ب — البدر','القمر هو لوحة الويدجت، والنص بجانبه وتحته.'],['c','ج — التقويم','اليوم الهجري بخط كبير مثل ورقة التقويم، والمناسبة تحته.']];
 var st=new URLSearchParams(location.search).get('style')||'night';
 fetch('hadi-widget.js').then(r=>r.text()).then(code=>{
  O.forEach(o=>{var d=document.createElement('div');d.className='opt';d.innerHTML='<h2>'+o[1]+'</h2><p>'+o[2]+'</p><div class="row"><div class="s"></div><div class="m"></div></div>';root.appendChild(d);

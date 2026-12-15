@@ -71,7 +71,7 @@
     words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (cur && g.measureText(t).width > r.width) { lines.push(cur); cur = w; } else cur = t; });
     if (cur) lines.push(cur);
     var x = this.align === 'left' ? r.x : this.align === 'right' ? r.x + r.width : r.x + r.width / 2;
-    lines.forEach(function (ln, i) { g.fillText(ln, x, r.y + size * 0.98 + i * lh); });
+    lines.forEach(function (ln, i) { g.fillText(ln, x, r.y + size * 1.025 + i * lh); });
     g.restore();
   };
   D.drawText = function (s, pt) { this.drawTextInRect(s, new Rect(pt.x, pt.y, 1000, this.font.size * 1.4)); };

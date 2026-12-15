@@ -15,10 +15,10 @@ const FILES = ['js/hijri.js', 'js/calendar-data.js', 'js/events.js'];
 const TZ = 3;                 // توقيت البحرين
 const REFRESH_HOURS = 6;      // كل كم ساعة نجدد ملفات الحساب من الموقع
 const STYLE = 'night';        // 'night' كحلي ليلي، 'black' أسود بالكامل
-const LAYOUT = 'cur';         // 'cur' الحالي، 'a' هادئ، 'b' العدّاد، 'c' القائمة
+const LAYOUT = 'a';           // 'a' اليوم، 'b' البدر، 'c' التقويم
 
 // ---------- الألوان ----------
-const C = { night: '#0d1924', moon: '#f1e2b4', moonDark: '#1e2d3b', rim: '#f4e6b8', ink: '#f4f1ea', muted: '#8d9caa' };
+const C = { night: '#0b1620', top: '#16293a', moon: '#f1e2b4', moonDark: '#1e2d3b', rim: '#f4e6b8', ink: '#f4f1ea', muted: '#8d9caa' };
 // النسخة السوداء: أسود خالص، والقمر هو اللون الوحيد
 const BLACK = { night: '#000000', moonDark: '#1f1f23', muted: '#8e8e93' };
 let black = false;
@@ -104,13 +104,8 @@ function canvas(w, h) {
   return c;
 }
 function disc(c, x, y, r, color) { c.setFillColor(color); c.fillEllipse(R(x - r, y - r, r * 2, r * 2)); }
-// عرض تقريبي للنص (لاختيار عدد الأسطر والاختصار)
-const estW = (s, size, k) => s.length * size * (k || 0.42);
-function fit(s, w, size) {
-  if (estW(s, size, 0.37) <= w) return s;
-  const max = Math.max(4, Math.floor(w / (size * 0.37)) - 1);
-  return s.slice(0, max).replace(/\s+\S*$/, '') + '…';
-}
+const estW = (s, size) => measure(s, 600, size);
+const fit = (s, w, size) => clip(s, 600, size, w);
 function text(c, s, x, y, w, h, font, color, align) {
   c.setFont(font); c.setTextColor(color);
   if (align === 'center') c.setTextAlignedCenter(); else if (align === 'left') c.setTextAlignedLeft(); else c.setTextAlignedRight();
@@ -152,182 +147,184 @@ function moon(c, cx, cy, r, day, o) {
   const rim = new Path(); rim.addEllipse(R(cx - r, cy - r, r * 2, r * 2)); c.addPath(rim); c.strokePath();
 }
 
-// الخلفية: لون واحد مسطّح (كحلي ليلي أو أسود خالص)
-function base(c, w, h) { c.setFillColor(col(C.night)); c.fillRect(R(0, 0, w, h)); }
+// ---------- الطباعة: قياس دقيق لخط Vazirmatn ----------
+// عرض كل حرف عربي بأشكاله الأربعة (منفصل، آخر، أول، وسط) بالألف من حجم الخط، مستخرج من ملف الخط نفسه.
+const MET = {"400":{"g":{"آ":[232,262,232,262],"أ":[232,262,232,262],"ؤ":[444,445,444,445],"إ":[232,262,232,262],"ئ":[706,649,307,358],"ا":[232,262,232,262],"ب":[875,929,295,347],"ة":[466,519,466,519],"ت":[875,929,307,358],"ث":[875,929,307,358],"ج":[669,688,670,682],"ح":[669,688,670,682],"خ":[669,688,670,682],"د":[479,532,479,532],"ذ":[479,532,479,532],"ر":[342,386,264,308],"ز":[342,386,264,308],"س":[1182,1237,789,844],"ش":[1182,1237,789,844],"ص":[1248,1271,836,860],"ض":[1248,1271,836,860],"ط":[740,764,651,675],"ظ":[740,764,651,675],"ع":[619,601,521,572],"غ":[619,601,521,572],"ف":[867,929,457,498],"ق":[692,688,457,498],"ك":[881,910,444,511],"ل":[640,670,288,318],"م":[595,634,533,573],"ن":[677,721,285,337],"ه":[466,519,695,498],"و":[444,445,444,445],"ى":[706,649,285,337],"ي":[706,649,312,363],"ٱ":[232,262,232,262],"0":562,"1":562,"2":562,"3":562,"4":562,"5":562,"6":562,"7":562,"8":562,"9":562," ":269,"(":342,")":342,"·":261,":":271,"…":669,"-":466,".":271,"،":271,"/":412,"؟":426,"!":271,"«":448,"»":448,"٠":376,"١":289,"٢":523,"٣":659,"٤":463,"٥":529,"٦":490,"٧":589,"٨":589,"٩":482,"ء":405},"la":{"ا":[568,603],"أ":[568,603],"إ":[568,603],"آ":[568,603]},"alef":672},"500":{"g":{"آ":[247,269,247,269],"أ":[247,269,247,269],"ؤ":[455,449,455,449],"إ":[247,269,247,269],"ئ":[714,654,312,358],"ا":[247,269,247,269],"ب":[885,935,300,347],"ة":[477,526,477,526],"ت":[885,935,312,358],"ث":[885,935,312,358],"ج":[680,693,675,682],"ح":[680,693,675,682],"خ":[680,693,675,682],"د":[489,537,489,537],"ذ":[489,537,489,537],"ر":[353,392,275,313],"ز":[353,392,275,313],"س":[1192,1242,794,844],"ش":[1192,1242,794,844],"ص":[1258,1276,842,860],"ض":[1258,1276,842,860],"ط":[751,769,657,675],"ظ":[751,769,657,675],"ع":[629,606,527,572],"غ":[629,606,527,572],"ف":[877,935,462,498],"ق":[703,693,462,498],"ك":[894,915,449,511],"ل":[652,675,295,318],"م":[605,639,539,573],"ن":[688,727,291,337],"ه":[477,526,700,498],"و":[455,449,455,449],"ى":[714,654,291,337],"ي":[714,654,317,363],"ٱ":[247,269,247,269],"0":568,"1":568,"2":568,"3":568,"4":568,"5":568,"6":568,"7":568,"8":568,"9":568," ":260,"(":347,")":347,"·":283,":":286,"…":708,"-":474,".":286,"،":286,"/":390,"؟":431,"!":282,"«":461,"»":461,"٠":378,"١":299,"٢":534,"٣":669,"٤":474,"٥":540,"٦":500,"٧":600,"٨":600,"٩":491,"ء":419},"la":{"ا":[581,608],"أ":[581,608],"إ":[581,608],"آ":[581,608]},"alef":678},"600":{"g":{"آ":[252,272,252,272],"أ":[252,272,252,272],"ؤ":[459,450,459,450],"إ":[252,272,252,272],"ئ":[718,657,314,358],"ا":[252,272,252,272],"ب":[890,937,303,347],"ة":[481,529,481,529],"ت":[890,937,314,358],"ث":[890,937,314,358],"ج":[685,696,678,682],"ح":[685,696,678,682],"خ":[685,696,678,682],"د":[494,540,494,540],"ذ":[494,540,494,540],"ر":[358,394,280,316],"ز":[358,394,280,316],"س":[1197,1245,796,844],"ش":[1197,1245,796,844],"ص":[1263,1278,844,860],"ض":[1263,1278,844,860],"ط":[756,771,659,675],"ظ":[756,771,659,675],"ع":[634,608,529,572],"غ":[634,608,529,572],"ف":[882,937,465,498],"ق":[708,696,465,498],"ك":[899,917,452,511],"ل":[658,678,298,318],"م":[610,642,541,573],"ن":[692,729,293,337],"ه":[481,529,703,498],"و":[459,450,459,450],"ى":[718,657,293,337],"ي":[718,657,319,363],"ٱ":[252,272,252,272],"0":571,"1":571,"2":571,"3":571,"4":571,"5":571,"6":571,"7":571,"8":571,"9":571," ":256,"(":350,")":350,"·":292,":":292,"…":724,"-":477,".":292,"،":292,"/":380,"؟":434,"!":287,"«":466,"»":466,"٠":379,"١":304,"٢":539,"٣":674,"٤":479,"٥":544,"٦":505,"٧":604,"٨":604,"٩":495,"ء":425},"la":{"ا":[586,610],"أ":[586,610],"إ":[586,610],"آ":[586,610]},"alef":680},"700":{"g":{"آ":[259,275,259,275],"أ":[259,275,259,275],"ؤ":[464,452,464,452],"إ":[259,275,259,275],"ئ":[722,659,316,358],"ا":[259,275,259,275],"ب":[895,939,305,347],"ة":[486,532,486,532],"ت":[895,939,316,358],"ث":[895,939,316,358],"ج":[689,698,680,682],"ح":[689,698,680,682],"خ":[689,698,680,682],"د":[499,542,499,542],"ذ":[499,542,499,542],"ر":[362,396,284,318],"ز":[362,396,284,318],"س":[1202,1247,798,844],"ش":[1202,1247,798,844],"ص":[1268,1281,847,860],"ض":[1268,1281,847,860],"ط":[760,773,662,675],"ظ":[760,773,662,675],"ع":[639,611,531,572],"غ":[639,611,531,572],"ف":[887,939,467,498],"ق":[712,698,467,498],"ك":[904,919,454,511],"ل":[663,680,301,318],"م":[615,644,543,573],"ن":[696,731,295,337],"ه":[486,532,705,498],"و":[464,452,464,452],"ى":[722,659,295,337],"ي":[722,659,321,363],"ٱ":[259,275,259,275],"0":574,"1":574,"2":574,"3":574,"4":574,"5":574,"6":574,"7":574,"8":574,"9":574," ":252,"(":352,")":352,"·":302,":":298,"…":741,"-":479,".":298,"،":298,"/":371,"؟":436,"!":292,"«":471,"»":471,"٠":380,"١":309,"٢":543,"٣":679,"٤":483,"٥":549,"٦":510,"٧":609,"٨":609,"٩":499,"ء":431},"la":{"ا":[591,612],"أ":[591,612],"إ":[591,612],"آ":[591,612]},"alef":682}};
+const RJ = 'آأؤإاةدذرزوٱ';
+function measure(s, wt, size) {
+  const m = MET[wt] || MET[600], g = m.g, cs = Array.from(String(s)).filter((ch) => !/[ً-ٰٟ]/.test(ch));
+  const joins = (ch) => Array.isArray(g[ch]), dual = (ch) => joins(ch) && RJ.indexOf(ch) < 0;
+  let w = 0;
+  for (let i = 0; i < cs.length; i++) {
+    const ch = cs[i], prev = cs[i - 1], next = cs[i + 1], pj = prev !== undefined && dual(prev) && joins(ch);
+    if (ch === 'ل' && next && m.la[next]) { w += m.la[next][pj ? 1 : 0]; i++; continue; }
+    if (joins(ch)) { const nj = dual(ch) && next !== undefined && joins(next); w += g[ch][pj && nj ? 3 : pj ? 1 : nj ? 2 : 0]; }
+    else w += typeof g[ch] === 'number' ? g[ch] : 560;
+  }
+  return w / 1000 * size;
+}
+const SAFE = 0.96;                                   // هامش أمان لفرق القياس
+const ALEF = (wt, size) => (MET[wt] || MET[600]).alef / 1000 * size;   // ارتفاع الألف فوق خط القاعدة
+const DIGIT = (size) => 0.72 * size;                                     // ارتفاع الأرقام
+const DESC = (size) => 0.3 * size;                                       // نزول الحروف تحت القاعدة
+
+// يختصر النص بنقاط إذا زاد عن العرض
+function clip(s, wt, size, w) {
+  if (measure(s, wt, size) <= w * SAFE) return s;
+  const words = String(s).split(' ');
+  while (words.length > 1) { words.pop(); const t = words.join(' ') + '…'; if (measure(t, wt, size) <= w * SAFE) return t; }
+  let t = words[0];
+  while (t.length > 1 && measure(t + '…', wt, size) > w * SAFE) t = t.slice(0, -1);
+  return t + '…';
+}
+// تقسيم متوازن للأسطر: نفس عدد الأسطر بأقصر طول ممكن، فما تبقى كلمة وحدها في سطر
+function wrap(s, wt, size, w, max) {
+  const words = String(s).split(' ');
+  const greedy = (lim) => {
+    const out = []; let cur = '';
+    words.forEach((x) => { const t = cur ? cur + ' ' + x : x; if (cur && measure(t, wt, size) > lim) { out.push(cur); cur = x; } else cur = t; });
+    if (cur) out.push(cur);
+    return out;
+  };
+  const lim = w * SAFE;
+  let lines = greedy(lim);
+  if (lines.length > max) {
+    const head = greedy(lim).slice(0, max - 1);
+    const rest = words.slice(head.join(' ').split(' ').length).join(' ');
+    return head.concat([clip(rest, wt, size, w)]);
+  }
+  if (lines.length > 1) {
+    let lo = lim * 0.4, hi = lim;
+    for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (greedy(mid).length > lines.length) lo = mid; else hi = mid; }
+    lines = greedy(hi);
+  }
+  return lines;
+}
+// سطر واحد بخط قاعدة محدد. المحاذاة: يمين عند x1، يسار عند x0، أو وسط بينهما
+function lineAt(c, s, x0, x1, base, wt, size, color, align) {
+  const a = 1.025 * size, h = a + 0.6 * size, slack = 40;
+  align = align || 'right';
+  const rx = align === 'right' ? x0 - slack : align === 'left' ? x0 : x0 - slack;
+  const rw = align === 'center' ? x1 - x0 + 2 * slack : x1 - x0 + slack;
+  text(c, s, rx, base - a, rw, h, F(wt, size), color, align);
+}
+// كتلة أسطر: ترجع خط قاعدة آخر سطر
+function blockAt(c, lines, x0, x1, base, wt, size, lh, color, align) {
+  lines.forEach((ln, i) => lineAt(c, ln, x0, x1, base + i * lh, wt, size, color, align));
+  return base + (lines.length - 1) * lh;
+}
+// العدّ: الرقم بمحاذاة x1 والوحدة على يساره على نفس خط القاعدة. يرجع الحافة اليسرى
+function countAt(c, d, x0, x1, base, numSize, unitSize, wordSize) {
+  const accent = col(KIND[d.kind]);
+  if (!d.unit) { lineAt(c, d.big, x0, x1, base, 600, wordSize, accent, 'right'); return x1 - measure(d.big, 600, wordSize); }
+  lineAt(c, d.big, x0, x1, base, 600, numSize, col(C.ink), 'right');
+  const nx = x1 - measure(d.big, 600, numSize) - unitSize * 0.45;
+  lineAt(c, d.unit, x0, nx, base, 500, unitSize, accent, 'right');
+  return nx - measure(d.unit, 500, unitSize);
+}
+const hairH = (c, x0, x1, y) => { c.setFillColor(col(C.rim, 0.1)); c.fillRect(R(x0, y, x1 - x0, 0.75)); };
+const hairV = (c, x, y0, y1) => { c.setFillColor(col(C.rim, 0.1)); c.fillRect(R(x, y0, 0.75, y1 - y0)); };
+// يوسّط كتلة العنوان عمودياً بين حدّين (أعلى وأسفل مرئيين)
+function centeredBase(lines, wt, size, lh, top, bottom) {
+  const hgt = ALEF(wt, size) + (lines.length - 1) * lh + DESC(size) * 0.6;
+  return top + (bottom - top - hgt) / 2 + ALEF(wt, size);
+}
+
+// الخلفية: كحلي بتدرّج خفيف جداً من الأعلى، أو أسود خالص
+function base(c, w, h) {
+  c.setFillColor(col(C.night)); c.fillRect(R(0, 0, w, h));
+  if (black) return;
+  for (let i = 0; i < 18; i++) { c.setFillColor(col(C.top, 0.045)); c.fillRect(R(0, 0, w, h * (1 - i / 18))); }
+}
 const FLAT = { halo: false, craters: false, rimAlpha: 0.16 };
 
-// العدّاد: الرقم ووحدته على نفس الخط، والوحدة بلون نوع المناسبة
-function count(c, d, x0, x1, y, size) {
-  const accent = col(KIND[d.kind]);
-  if (d.unit) {
-    text(c, d.big, x0, y, x1 - x0, size * 1.2, F(600, size), col(C.ink), 'right');
-    const numW = d.big.length * size * 0.58;
-    text(c, d.unit, x0, y + size * 0.5, x1 - x0 - numW - 6, size * 0.4, F(600, Math.round(size * 0.28)), accent, 'right');
-  } else {
-    text(c, d.big, x0, y + size * 0.22, x1 - x0, size * 0.8, F(700, Math.round(size * 0.56)), accent, 'right');
-  }
+// ---------- التصاميم ----------
+const S = 170, MW = 364, P = 16, TOP = 30, FOOT = 153;
+
+// (أ) «اليوم» — بنية ويدجت آبل: رأس، ثم المحتوى، ثم الرقم أسفل. المتوسط يضيف قائمة «بعدها».
+function mainColumn(c, d, x0, x1, titleSize) {
+  moon(c, x1 - 9, TOP - 5, 9, d.day, FLAT);
+  lineAt(c, d.hijri, x0, x1 - 26, TOP, 500, 12, col(C.muted), 'left');
+  const countTop = FOOT - DIGIT(34);
+  const lines = wrap(d.title, 600, titleSize, x1 - x0, 3), lh = titleSize * 1.28;
+  blockAt(c, lines, x0, x1, centeredBase(lines, 600, titleSize, lh, TOP + 8, countTop - 6), 600, titleSize, lh, col(C.ink), 'right');
+  countAt(c, d, x0, x1, FOOT, 34, 15, 24);
 }
-
-// عدد أسطر العنوان وحجمه
-function titleFit(t, w, size) {
-  let fs = size, lines = Math.ceil(estW(t, fs) / w);
-  if (lines > 2) { fs = size - 1.5; lines = Math.min(3, Math.ceil(estW(t, fs) / w)); }
-  return { fs: fs, lines: Math.max(1, lines), lh: fs * 1.32 };
-}
-
-// ---------- التخطيطات ----------
-const hair = (c, x, y, w) => { c.setFillColor(col(C.rim, 0.1)); c.fillRect(R(x, y, w, 0.75)); };
-
-// العدّ برقم ووحدة: الرقم بمحاذاة اليمين، والوحدة على يساره على نفس خط القاعدة
-function countRow(c, d, x0, x1, base, size, weight, unitSize) {
-  const a = col(KIND[d.kind]);
-  if (!d.unit) { text(c, d.big, x0, base - size * 0.62, x1 - x0, size * 0.85, F(700, Math.round(size * 0.55)), a, 'right'); return; }
-  text(c, d.big, x0, base - size * 0.98, x1 - x0, size * 1.25, F(weight, size), col(C.ink), 'right');
-  const numW = d.big.length * size * 0.56;
-  text(c, d.unit, x0, base - unitSize * 0.98, x1 - x0 - numW - 7, unitSize * 1.4, F(600, unitSize), a, 'right');
-}
-// تقدير متحفظ لعدد الأسطر (للنص المثبّت من الأسفل)، والنص المثبّت من الأعلى يأخذ ارتفاع كل الأسطر الممكنة
-function lines(t, w, size, max) { return Math.max(1, Math.min(max, Math.ceil(estW(t, size, 0.48) / w))); }
-
-// ===== (1) الأفق: القمر يطلع من أسفل الويدجت =====
 function smallA(d) {
-  const W = 170, H = 170, P = 16, c = canvas(W, H);
-  base(c, W, H);
-  moon(c, 46, H + 18, 58, d.day, FLAT);
-  text(c, d.hijri, P, P - 2, W - 2 * P, 17, F(600, 12), col(C.moon), 'right');
-  text(c, d.title, P, 34, W - 2 * P, 2 * 21 + 4, F(600, 16), col(C.ink), 'right');
-  const x0 = 98;
-  if (d.unit) {
-    text(c, d.big, x0, 90, W - P - x0, 50, F(600, 42), col(C.ink), 'right');
-    text(c, d.unit, x0, H - P - 15, W - P - x0, 17, F(600, 12), col(KIND[d.kind]), 'right');
-  } else {
-    text(c, d.big, x0 - 10, H - P - 30, W - P - x0 + 10, 32, F(700, 22), col(KIND[d.kind]), 'right');
-  }
+  const c = canvas(S, S); base(c, S, S);
+  mainColumn(c, d, P, S - P, 16);
   return c.getImage();
 }
 function mediumA(d) {
-  const W = 364, H = 170, P = 18, c = canvas(W, H);
-  base(c, W, H);
-  const cx = 84;
-  text(c, String(d.day), cx - 60, 12, 120, 52, F(400, 44), col(C.moon), 'center');
-  text(c, d.month, cx - 60, 64, 120, 18, F(500, 13), col(C.moon, 0.75), 'center');
-  moon(c, cx, H + 30, 78, d.day, FLAT);
-  const x0 = 184, x1 = W - P, w = x1 - x0;
-  text(c, d.greg, x0, P - 2, w, 17, F(500, 12), col(C.muted), 'right');
-  text(c, d.title, x0, 38, w, 2 * 26 + 4, F(600, 20), col(C.ink), 'right');
-  countRow(c, d, x0, x1, H - P - 2, 40, 600, 14);
-  if (d.next) {
-    text(c, d.next.rel, x0, H - P - 32, 104, 15, F(500, 10.5), col(C.muted), 'left');
-    text(c, fit(d.next.title, 104, 11.5), x0, H - P - 17, 104, 17, F(500, 11.5), col(C.ink, 0.72), 'left');
-  }
+  const c = canvas(MW, S); base(c, MW, S);
+  mainColumn(c, d, 196, MW - P, 17);
+  hairV(c, 180, P, S - P);
+  const x0 = P, x1 = 164, rows = d.list.slice(1, 3);
+  lineAt(c, 'بعدها', x0, x1, TOP, 600, 12, col(C.muted), 'right');
+  rows.forEach((e, i) => {
+    const tb = 70 + i * 69;
+    if (i) hairH(c, x0, x1, tb - 34);
+    lineAt(c, clip(e.title, 600, 13.5, x1 - x0 - 4), x0, x1, tb, 600, 13.5, col(C.ink), 'right');
+    lineAt(c, e.rel + ' · ' + e.hijri, x0, x1, tb + 18, 500, 11.5, col(KIND[e.kind]), 'right');
+  });
   return c.getImage();
 }
 
-// ===== (2) العدّ: رقم رفيع كبير، ونص صغير مرتب حوله =====
+// (ب) «البدر» — القمر لوحة الويدجت، والنص بجانبه وتحته
 function smallB(d) {
-  const W = 170, H = 170, P = 16, c = canvas(W, H);
-  base(c, W, H);
-  moon(c, P + 7, P + 7, 7, d.day, FLAT);
-  text(c, d.hijri, P + 20, P - 2, W - 2 * P - 20, 17, F(600, 12), col(C.moon), 'right');
-  if (d.unit) countRow(c, d, P, W - P, 108, d.big.length > 2 ? 64 : 92, 400, 14);
-  else text(c, d.big, P, 52, W - 2 * P, 44, F(600, 34), col(KIND[d.kind]), 'right');
-  const n = lines(d.title, W - 2 * P, 14, 2);
-  text(c, d.title, P, H - P - n * 18.5, W - 2 * P, n * 18.5 + 4, F(600, 14), col(C.ink), 'right');
+  const c = canvas(S, S); base(c, S, S);
+  const r = 26, cy = P + r;
+  moon(c, P + r, cy, r, d.day, FLAT);
+  if (d.unit) {
+    lineAt(c, d.big, P, S - P, cy + 4, 600, 40, col(C.ink), 'right');
+    lineAt(c, d.unit, P, S - P, cy + 21, 500, 13, col(KIND[d.kind]), 'right');
+  } else lineAt(c, d.big, P, S - P, cy + 7, 600, 21, col(KIND[d.kind]), 'right');
+  const lines = wrap(d.title, 600, 15, S - 2 * P, 2), lh = 19.5;
+  const first = FOOT - (lines.length - 1) * lh;
+  blockAt(c, lines, P, S - P, first, 600, 15, lh, col(C.ink), 'right');
+  lineAt(c, d.hijri, P, S - P, first - 23, 500, 12, col(C.moon), 'right');
   return c.getImage();
 }
 function mediumB(d) {
-  const W = 364, H = 170, P = 18, c = canvas(W, H);
-  base(c, W, H);
-  const a = col(KIND[d.kind]);
-  if (d.unit) {
-    const sz = d.big.length > 2 ? 76 : 112;
-    text(c, d.big, P, 120 - sz * 0.98, 136, sz * 1.25, F(400, sz), col(C.ink), 'center');
-    text(c, d.unit, P, 126, 136, 20, F(600, 14), a, 'center');
-  } else {
-    text(c, d.big, P, 62, 136, 46, F(600, 34), a, 'center');
-  }
-  c.setFillColor(col(C.rim, 0.1)); c.fillRect(R(170, 26, 0.75, H - 52));
-  const x0 = 188, x1 = W - P, w = x1 - x0;
-  moon(c, x1 - 7, P + 7, 7, d.day, FLAT);
-  text(c, d.hijri, x0, P - 2, w - 20, 17, F(600, 12.5), col(C.moon), 'right');
-  const n = lines(d.title, w, 19, 2);
-  text(c, d.title, x0, 42, w, n * 25 + 4, F(600, 19), col(C.ink), 'right');
-  text(c, d.greg, x0, 46 + n * 25, w, 16, F(400, 12), col(C.muted), 'right');
-  if (d.next) text(c, fit('ثم ' + d.next.rel + ' · ' + d.next.title, w, 11), x0, H - P - 15, w, 16, F(400, 11), col(C.muted, 0.85), 'right');
+  const c = canvas(MW, S); base(c, MW, S);
+  moon(c, 80, S / 2, 56, d.day, FLAT);
+  const x0 = 168, x1 = MW - P;
+  lineAt(c, d.hijri, x0, x1, TOP, 600, 12.5, col(C.moon), 'right');
+  const left = countAt(c, d, x0, x1, FOOT, 32, 14, 22);
+  lineAt(c, clip(d.greg, 500, 12, left - x0 - 12), x0, left - 12, FOOT, 500, 12, col(C.muted), 'left');
+  const lines = wrap(d.title, 600, 20, x1 - x0, 2), lh = 25.5;
+  blockAt(c, lines, x0, x1, centeredBase(lines, 600, 20, lh, TOP + 7, FOOT - DIGIT(32) - 4), 600, 20, lh, col(C.ink), 'right');
   return c.getImage();
 }
 
-// ===== (3) الورقة: ورقة تقويم فيها اليوم الهجري وقمره =====
-function tile(c, x, y, w, h, d, daySize, monthSize, moonR) {
-  const p = new Path(); p.addRoundedRect(R(x, y, w, h), 14, 14);
-  c.addPath(p); c.setFillColor(col(C.ink, 0.06)); c.fillPath();
-  c.addPath(p); c.setStrokeColor(col(C.rim, 0.12)); c.setLineWidth(0.75); c.strokePath();
-  text(c, d.month, x, y + h * 0.1, w, monthSize * 1.5, F(600, monthSize), col(KIND[d.kind]), 'center');
-  text(c, String(d.day), x, y + h * 0.1 + monthSize * 1.3, w, daySize * 1.3, F(600, daySize), col(C.moon), 'center');
-  if (moonR) moon(c, x + w / 2, y + h - moonR - h * 0.12, moonR, d.day, FLAT);
-}
+// (ج) «التقويم» — اليوم الهجري بخط كبير مثل ورقة التقويم، والمناسبة تحته
 function smallC(d) {
-  const W = 170, H = 170, P = 16, c = canvas(W, H);
-  base(c, W, H);
-  tile(c, W - P - 60, P, 60, 62, d, 28, 11, 0);
-  moon(c, P + 12, P + 13, 12, d.day, FLAT);
-  const relY = H - P - 16, n = lines(d.title, W - 2 * P, 15, 2);
-  text(c, d.title, P, relY - 4 - n * 19.5, W - 2 * P, n * 19.5 + 4, F(600, 15), col(C.ink), 'right');
-  text(c, d.rel, P, relY, W - 2 * P, 18, F(600, 12.5), col(KIND[d.kind]), 'right');
+  const c = canvas(S, S); base(c, S, S);
+  moon(c, P + 9, TOP - 5, 9, d.day, FLAT);
+  lineAt(c, d.month, P, S - P, TOP, 600, 13, col(C.moon), 'right');
+  lineAt(c, String(d.day), P, S - P, TOP + 46, 400, 46, col(C.ink), 'right');
+  lineAt(c, d.rel, P, S - P, FOOT, 600, 12.5, col(KIND[d.kind]), 'right');
+  const lines = wrap(d.title, 600, 14.5, S - 2 * P, 2), lh = 19;
+  blockAt(c, lines, P, S - P, FOOT - 21 - (lines.length - 1) * lh, 600, 14.5, lh, col(C.ink), 'right');
   return c.getImage();
 }
 function mediumC(d) {
-  const W = 364, H = 170, P = 18, c = canvas(W, H);
-  base(c, W, H);
-  tile(c, W - P - 96, P, 96, H - 2 * P, d, 46, 13, 9);
-  const x0 = P + 2, x1 = W - P - 96 - 18, w = x1 - x0;
-  text(c, d.rel, x0, P - 1, w, 18, F(600, 13), col(KIND[d.kind]), 'right');
-  const n = lines(d.title, w, 20, 2);
-  text(c, d.title, x0, 40, w, n * 26 + 4, F(600, 20), col(C.ink), 'right');
-  text(c, d.greg, x0, 44 + n * 26, w, 16, F(400, 12), col(C.muted), 'right');
-  if (d.next) text(c, fit('ثم ' + d.next.rel + ' · ' + d.next.title, w, 11), x0, H - P - 15, w, 16, F(400, 11), col(C.muted, 0.85), 'right');
+  const c = canvas(MW, S); base(c, MW, S);
+  const dx0 = 254, dx1 = MW - P;
+  lineAt(c, d.month, dx0, dx1, TOP, 600, 14, col(C.moon), 'right');
+  lineAt(c, String(d.day), dx0, dx1, TOP + 60, 400, 62, col(C.ink), 'right');
+  lineAt(c, clip(d.greg, 500, 11.5, dx1 - dx0), dx0, dx1, TOP + 82, 500, 11.5, col(C.muted), 'right');
+  moon(c, dx1 - 9, FOOT - 6, 9, d.day, FLAT);
+  hairV(c, 238, P, S - P);
+  const x0 = P, x1 = 222;
+  lineAt(c, d.rel, x0, x1, TOP, 600, 13, col(KIND[d.kind]), 'right');
+  if (d.next) lineAt(c, clip('ثم ' + d.next.rel + ' · ' + d.next.title, 500, 11.5, x1 - x0), x0, x1, FOOT, 500, 11.5, col(C.muted), 'right');
+  const lines = wrap(d.title, 600, 19, x1 - x0, 2), lh = 24.5;
+  blockAt(c, lines, x0, x1, centeredBase(lines, 600, 19, lh, TOP + 7, FOOT - 16), 600, 19, lh, col(C.ink), 'right');
   return c.getImage();
 }
 
-// التصميم الحالي (قبل اختيار أحد الخيارات)
-function drawSmall(d) {
-  const W = 170, H = 170, P = 16, c = canvas(W, H);
-  base(c, W, H);
-  moon(c, P + 9, P + 8, 9, d.day, FLAT);
-  text(c, d.hijri, P + 24, P - 1, W - 2 * P - 24, 18, F(600, 12.5), col(C.moon), 'right');
-  count(c, d, P, W - P, 30, 52);
-  // العنوان مثبّت من الأسفل فوق التاريخ الميلادي
-  const dateY = H - P - 14, t = titleFit(d.title, W - 2 * P, 14);
-  text(c, d.title, P, dateY - 3 - t.lines * t.lh, W - 2 * P, t.lines * t.lh + 4, F(600, t.fs), col(C.ink), 'right');
-  text(c, fit(d.greg, W - 2 * P, 11), P, dateY, W - 2 * P, 16, F(400, 11), col(C.muted), 'right');
-  return c.getImage();
-}
-
-function drawMedium(d) {
-  const W = 364, H = 170, P = 18, c = canvas(W, H);
-  base(c, W, H);
-  // العمود الأيسر: القمر وتاريخ المناسبة
-  const cx = 82;
-  moon(c, cx, 64, 36, d.day, FLAT);
-  text(c, d.hijri, cx - 66, 110, 132, 20, F(600, 15), col(C.moon), 'center');
-  text(c, d.greg, cx - 66, 131, 132, 16, F(400, 11), col(C.muted), 'center');
-
-  // العمود الأيمن: العدّاد، ثم العنوان، ثم التالية تحت خط رفيع
-  const x0 = 170, x1 = W - P, w = x1 - x0;
-  count(c, d, x0, x1, 10, 46);
-  const t = titleFit(d.title, w, 17);
-  const maxLines = d.next ? 2 : 3;
-  text(c, d.title, x0, 68, w, Math.min(t.lines, maxLines) * t.lh + 4, F(600, t.fs), col(C.ink), 'right');
-  if (d.next) {
-    const ny = H - P - 16;
-    c.setFillColor(col(C.rim, 0.1)); c.fillRect(R(x0, ny - 9, w, 0.75));
-    disc(c, x1 - 2.5, ny + 8, 2.5, col(KIND[d.next.kind]));
-    text(c, fit(d.next.rel + ' · ' + d.next.title, w - 11, 11), x0, ny, w - 10, 16, F(400, 11), col(C.muted), 'right');
-  }
-  return c.getImage();
-}
-
-const LAYOUTS = { cur: { small: drawSmall, medium: drawMedium }, a: { small: smallA, medium: mediumA }, b: { small: smallB, medium: mediumB }, c: { small: smallC, medium: mediumC } };
+const LAYOUTS = { a: { small: smallA, medium: mediumA }, b: { small: smallB, medium: mediumB }, c: { small: smallC, medium: mediumC } };
 
 // شاشة القفل: أبيض بدرجات شفافية (iOS يلوّنه حسب خلفية القفل)
 const LOCK = { lit: '#ffffff', dark: '#ffffff', darkAlpha: 0.22, halo: false, craters: false, rimAlpha: 0.5 };
@@ -368,7 +365,7 @@ function build(data, family) {
     return w;
   }
   w.backgroundColor = new Color(C.night);
-  const L = LAYOUTS[LAYOUT] || LAYOUTS.cur;
+  const L = LAYOUTS[LAYOUT] || LAYOUTS.a;
   w.backgroundImage = family === 'small' ? L.small(data) : L.medium(data);
   return w;
 }
