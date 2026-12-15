@@ -83,6 +83,9 @@ function compute(index) {
 }
 
 // ---------- أدوات الرسم ----------
+// خط Vazirmatn (نفس خط التطبيق) إذا كان مثبّتاً على الآيفون من صفحة الويدجت، وإلا خط النظام
+const VZ = { 400: 'Vazirmatn-Regular', 500: 'Vazirmatn-Medium', 600: 'Vazirmatn-SemiBold', 700: 'Vazirmatn-Bold', 800: 'Vazirmatn-ExtraBold' };
+const F = (weight, size) => new Font(VZ[weight], size);
 const col = (h, a) => new Color(h, a == null ? 1 : a);
 const R = (x, y, w, h) => new Rect(x, y, w, h);
 
@@ -149,17 +152,17 @@ const FLAT = { halo: false, craters: false, rimAlpha: 0.16 };
 // السطر العلوي: نقطة بلون نوع المناسبة + التاريخ
 function label(c, d, s, x0, x1, y, size) {
   disc(c, x1 - 2.5, y + size * 0.62, 2.5, col(KIND[d.kind]));
-  text(c, fit(s, x1 - x0 - 10, size), x0, y, x1 - x0 - 10, size + 5, Font.mediumSystemFont(size), col(C.muted), 'right');
+  text(c, fit(s, x1 - x0 - 10, size), x0, y, x1 - x0 - 10, size + 5, F(500, size), col(C.muted), 'right');
 }
 
 // العدّاد: الرقم ووحدته على نفس الخط
 function count(c, d, x0, x1, y, size) {
   if (d.unit) {
-    text(c, d.big, x0, y, x1 - x0, size * 1.2, Font.semiboldRoundedSystemFont(size), col(C.ink), 'right');
+    text(c, d.big, x0, y, x1 - x0, size * 1.2, F(600, size), col(C.ink), 'right');
     const numW = d.big.length * size * 0.58;
-    text(c, d.unit, x0, y + size * 0.5, x1 - x0 - numW - 6, size * 0.4, Font.mediumSystemFont(Math.round(size * 0.27)), col(C.muted), 'right');
+    text(c, d.unit, x0, y + size * 0.5, x1 - x0 - numW - 6, size * 0.4, F(500, Math.round(size * 0.27)), col(C.muted), 'right');
   } else {
-    text(c, d.big, x0, y + size * 0.22, x1 - x0, size * 0.8, Font.semiboldSystemFont(Math.round(size * 0.56)), col(C.ink), 'right');
+    text(c, d.big, x0, y + size * 0.22, x1 - x0, size * 0.8, F(600, Math.round(size * 0.56)), col(C.ink), 'right');
   }
 }
 
@@ -169,7 +172,7 @@ function title(c, d, x0, x1, bottom, size) {
   let fs = size, lines = Math.ceil(estW(d.title, fs) / w);
   if (lines > 2) { fs = size - 1.5; lines = Math.min(3, Math.ceil(estW(d.title, fs) / w)); }
   const lh = fs * 1.3;
-  text(c, d.title, x0, bottom - lines * lh, w, lines * lh + 4, Font.semiboldSystemFont(fs), col(C.ink), 'right');
+  text(c, d.title, x0, bottom - lines * lh, w, lines * lh + 4, F(600, fs), col(C.ink), 'right');
 }
 
 // ---------- التخطيطات ----------
@@ -191,7 +194,7 @@ function drawMedium(d) {
   label(c, d, d.hijri + ' · ' + d.greg, x0, x1, P, 12);
   count(c, d, x0, x1, 38, 44);
   title(c, d, x0, x1, d.next ? H - P - 22 : H - P, 16);
-  if (d.next) text(c, fit('التالية ' + d.next.rel + ' · ' + d.next.title, x1 - x0, 11), x0, H - P - 14, x1 - x0, 16, Font.systemFont(11), col(C.muted, 0.8), 'right');
+  if (d.next) text(c, fit('التالية ' + d.next.rel + ' · ' + d.next.title, x1 - x0, 11), x0, H - P - 14, x1 - x0, 16, F(400, 11), col(C.muted, 0.8), 'right');
   return c.getImage();
 }
 
@@ -202,10 +205,10 @@ function drawCircular(d) {
   const S = 72, c = canvas(S, S);
   moon(c, S / 2, 15, 8, d.day, LOCK);
   if (d.unit) {
-    text(c, d.big, 0, 21, S, 32, Font.heavyRoundedSystemFont(26), col('#ffffff'), 'center');
-    text(c, d.unit, 0, 50, S, 14, Font.semiboldSystemFont(10), col('#ffffff', 0.75), 'center');
+    text(c, d.big, 0, 21, S, 32, F(800, 26), col('#ffffff'), 'center');
+    text(c, d.unit, 0, 50, S, 14, F(600, 10), col('#ffffff', 0.75), 'center');
   } else {
-    text(c, d.big, 0, 32, S, 22, Font.heavySystemFont(14), col('#ffffff'), 'center');
+    text(c, d.big, 0, 32, S, 22, F(800, 14), col('#ffffff'), 'center');
   }
   return c.getImage();
 }
@@ -214,9 +217,9 @@ function drawRect(d) {
   const W = 170, H = 72, c = canvas(W, H);
   moon(c, 15, H / 2, 13, d.day, LOCK);
   const x0 = 36, cw = W - x0;
-  text(c, fit(d.rel + ' · ' + d.hijri, cw, 12), x0, 2, cw, 16, Font.semiboldSystemFont(12), col('#ffffff', 0.75), 'right');
+  text(c, fit(d.rel + ' · ' + d.hijri, cw, 12), x0, 2, cw, 16, F(600, 12), col('#ffffff', 0.75), 'right');
   const fs = estW(d.title, 15) > cw * 2 ? 13 : 15;
-  text(c, d.title, x0, 20, cw, 50, Font.boldSystemFont(fs), col('#ffffff'), 'right');
+  text(c, d.title, x0, 20, cw, 50, F(700, fs), col('#ffffff'), 'right');
   return c.getImage();
 }
 
@@ -224,7 +227,7 @@ function build(data, family) {
   const w = new ListWidget();
   w.url = BASE;
   w.setPadding(0, 0, 0, 0);
-  if (!data) { const t = w.addText('لا توجد مناسبات قريبة'); t.font = Font.mediumSystemFont(14); return w; }
+  if (!data) { const t = w.addText('لا توجد مناسبات قريبة'); t.font = F(500, 14); return w; }
 
   if (family === 'accessoryInline') { w.addText(data.rel + ' · ' + data.title); return w; }
   if (family === 'accessoryCircular' || family === 'accessoryRectangular') {
@@ -242,9 +245,9 @@ function errorWidget(msg) {
   const w = new ListWidget();
   w.backgroundColor = new Color(C.night);
   w.setPadding(16, 16, 16, 16);
-  const t = w.addText('تقويم الهادي'); t.font = Font.boldSystemFont(14); t.textColor = new Color(C.moon); t.rightAlignText();
+  const t = w.addText('تقويم الهادي'); t.font = F(700, 14); t.textColor = new Color(C.moon); t.rightAlignText();
   w.addSpacer(6);
-  const m = w.addText(msg); m.font = Font.systemFont(11); m.textColor = new Color(C.muted); m.lineLimit = 5; m.rightAlignText();
+  const m = w.addText(msg); m.font = F(400, 11); m.textColor = new Color(C.muted); m.lineLimit = 5; m.rightAlignText();
   return w;
 }
 
