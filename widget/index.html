@@ -25,6 +25,9 @@
     .wslot.r, .wslot.c { background: transparent; box-shadow: none; border-radius: 0; }
     .wslot.r { width: 170px; height: 72px; }
     .wslot.c { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,255,255,.14); }
+    .seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); margin: 0 0 14px; }
+    .seg button { border: 0; background: none; color: var(--muted); font: 600 14px/1 inherit; font-family: inherit; padding: 9px 18px; border-radius: 999px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
     .lk { width: 100%; text-align: center; color: #fff; font: 700 64px/1 Vazirmatn, system-ui; letter-spacing: -1px; margin: 4px 0 2px; opacity: .92; }
     ol { padding: 0; margin: 20px 0 0; list-style: none; counter-reset: s; }
     ol li { counter-increment: s; position: relative; padding: 10px 44px 10px 0; min-height: 52px; }
@@ -42,6 +45,10 @@
     <h1>ويدجت المناسبة القادمة</h1>
     <p class="lead">ويدجت للشاشة الرئيسية وشاشة القفل في الآيفون، يعرض المناسبة القادمة وكم باقي عليها، ويتحدث لحاله مع تقويم الحوزة. يشتغل عبر تطبيق Scriptable المجاني.</p>
 
+    <div class="seg" role="group" aria-label="شكل الويدجت">
+      <button type="button" data-style="night" aria-pressed="true">ليلي</button>
+      <button type="button" data-style="black" aria-pressed="false">أسود</button>
+    </div>
     <div class="prev" aria-label="معاينة الويدجت">
       <div class="wall"><div class="wslot s" id="pv-s"></div><div class="wslot m" id="pv-m"></div></div>
       <div class="wall lock"><div class="lk">9:41</div><div class="wslot c" id="pv-c"></div><div class="wslot r" id="pv-r"></div></div>
@@ -60,21 +67,36 @@
     </ol>
 
     <p class="note"><b>أكثر من ويدجت:</b> في خانة <b>Parameter</b> اكتب <b>2</b> لتعرض المناسبة اللي بعد القادمة، و<b>3</b> للثالثة، وهكذا.</p>
+    <p class="note"><b>ويدجت أسود وثاني ليلي؟</b> انسخ النسخة الليلية، واكتب <b>أسود</b> في خانة Parameter للويدجت اللي تبيه أسود (ومع رقم المناسبة: <b>2 أسود</b>).</p>
     <p class="note"><b>بدون إنترنت:</b> يعرض آخر نسخة حُفظت، ويجدد بياناته كل 6 ساعات لما يتصل.</p>
     <p class="note">لون عبارة «أيام» يتبع نوع المناسبة: أخضر للولادات، ووردي للشهادات، وذهبي للأعياد. وفي شاشة القفل يتلوّن الويدجت تلقائياً مع خلفيتك.</p>
   </main>
 
   <script src="scriptable-shim.js"></script>
   <script>
-    fetch('hadi-widget.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (code) {
-      [['small', 'pv-s'], ['medium', 'pv-m'], ['accessoryCircular', 'pv-c'], ['accessoryRectangular', 'pv-r']].forEach(function (x) {
-        ScriptableShim.run(code, { family: x[0] }).then(function (w) { ScriptableShim.mount(document.getElementById(x[1]), w); });
+    var style = 'night', src = fetch('hadi-widget.js', { cache: 'no-store' }).then(function (r) { return r.text(); });
+    function styled(code) { return code.replace("const STYLE = 'night';", "const STYLE = '" + style + "';"); }
+    function preview() {
+      src.then(function (code) {
+        [['small', 'pv-s'], ['medium', 'pv-m'], ['accessoryCircular', 'pv-c'], ['accessoryRectangular', 'pv-r']].forEach(function (x) {
+          ScriptableShim.run(styled(code), { family: x[0] }).then(function (w) { ScriptableShim.mount(document.getElementById(x[1]), w); });
+        });
+      });
+    }
+    preview();
+    document.querySelectorAll('.seg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        style = b.dataset.style;
+        document.querySelectorAll('.seg button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        document.getElementById('copy').textContent = style === 'black' ? 'نسخ سكربت الويدجت (أسود)' : 'نسخ سكربت الويدجت';
+        document.getElementById('ok').textContent = '';
+        preview();
       });
     });
 
     document.getElementById('copy').addEventListener('click', function () {
       var ok = document.getElementById('ok');
-      fetch('hadi-widget.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (txt) {
+      src.then(styled).then(function (txt) {
         function done() { ok.textContent = 'تم النسخ. الصقه الحين في Scriptable.'; }
         function fallback() {
           var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta);

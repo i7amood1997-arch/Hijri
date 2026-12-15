@@ -6,6 +6,7 @@
 //
 // معامل الويدجت (اختياري): رقم المناسبة. اتركه فارغاً للقادمة، 2 للتي بعدها، 3 وهكذا.
 //   حتى تضيف أكثر من ويدجت بمناسبات مختلفة.
+//   واكتب «أسود» في المعامل (مثل: أسود أو 2 أسود) للنسخة السوداء لويدجت واحد فقط.
 //
 // icon-color: deep-blue; icon-glyph: moon;
 
@@ -13,6 +14,7 @@ const BASE = 'https://i7amood1997-arch.github.io/Hijri/';
 const FILES = ['js/hijri.js', 'js/calendar-data.js', 'js/events.js'];
 const TZ = 3;                 // توقيت البحرين
 const REFRESH_HOURS = 6;      // كل كم ساعة نجدد ملفات الحساب من الموقع
+const STYLE = 'night';        // 'night' سماء الليل، 'black' أسود بالكامل
 
 // ---------- الألوان ----------
 const C = {
@@ -20,6 +22,9 @@ const C = {
   ink: '#f6efdf', muted: '#9fb3c3', star: '#fdf6de'
 };
 // لون نوع المناسبة: ولادة، شهادة، عيد، غيرها
+// النسخة السوداء: أسود خالص بدون توهج السماء، والقمر الذهبي هو الضوء الوحيد
+const BLACK = { night: '#000000', moonDark: '#1a1d21', muted: '#9a9aa1', ink: '#f5f1e8', star: '#ffffff' };
+let black = false;
 const KIND = { joy: '#62d29f', grief: '#ee8d9c', eid: '#f2c462', info: '#63cdb6' };
 const typeKey = (t) => (t === 'joy' ? 'joy' : t === 'grief' ? 'grief' : t === 'eid' ? 'eid' : 'info');
 
@@ -114,7 +119,7 @@ function stars(c, x0, y0, w, h, count, seed) {
   let s = seed;
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   for (let i = 0; i < count; i++) {
-    const x = x0 + rnd() * w, y = y0 + rnd() * h, r = 0.45 + rnd() * 0.75, a = 0.18 + rnd() * 0.45;
+    const x = x0 + rnd() * w, y = y0 + rnd() * h, r = 0.45 + rnd() * 0.75, a = (0.18 + rnd() * 0.45) * (black ? 0.6 : 1);
     disc(c, x, y, r, col(C.star, a));
   }
 }
@@ -123,7 +128,7 @@ function stars(c, x0, y0, w, h, count, seed) {
 function moon(c, cx, cy, r, day, o) {
   o = o || {};
   const lit = o.lit || C.moon, dark = o.dark || C.moonDark;
-  if (o.halo !== false) glow(c, cx, cy, r, r * 1.9, o.haloColor || '#ffe7a3', 0.022, 22);
+  if (o.halo !== false) glow(c, cx, cy, r, r * 1.9, o.haloColor || '#ffe7a3', black ? 0.016 : 0.022, 22);
   disc(c, cx, cy, r, col(dark, o.darkAlpha == null ? 1 : o.darkAlpha));
   let p = ((day - 0.5) / 29.53) % 1;
   const waning = p > 0.5;
@@ -158,6 +163,7 @@ function moon(c, cx, cy, r, day, o) {
 // سماء الليل: أساس داكن + توهج أزرق حول القمر + لمسة بلون نوع المناسبة
 function sky(c, w, h, mx, my, accent) {
   c.setFillColor(col(C.night)); c.fillRect(R(0, 0, w, h));
+  if (black) return;
   glow(c, mx, my, 0, Math.max(w, h) * 1.05, C.sky, 0.028, 48);
   glow(c, mx, my, 0, h * 0.75, accent, 0.012, 24);
   // تعتيم خفيف أسفل الويدجت ليقرأ النص بوضوح
@@ -287,7 +293,10 @@ async function main() {
   let widget;
   try {
     await loadLibs();
-    const idx = Math.max(0, (parseInt(args.widgetParameter, 10) || 1) - 1);
+    const param = String(args.widgetParameter || '');
+    black = STYLE === 'black' || /[أا]سود|black/i.test(param);
+    if (black) Object.assign(C, BLACK);
+    const idx = Math.max(0, (parseInt(param.replace(/[^0-9]/g, ''), 10) || 1) - 1);
     widget = build(compute(idx), fam);
     // تجديد بعد منتصف الليل بتوقيت البحرين
     const now = Date.now() + TZ * 3600e3, nextMid = Math.floor(now / 86400e3 + 1) * 86400e3 - TZ * 3600e3 + 60e3;
