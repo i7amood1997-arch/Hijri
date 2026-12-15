@@ -149,30 +149,23 @@ function moon(c, cx, cy, r, day, o) {
 function base(c, w, h) { c.setFillColor(col(C.night)); c.fillRect(R(0, 0, w, h)); }
 const FLAT = { halo: false, craters: false, rimAlpha: 0.16 };
 
-// السطر العلوي: نقطة بلون نوع المناسبة + التاريخ
-function label(c, d, s, x0, x1, y, size) {
-  disc(c, x1 - 2.5, y + size * 0.62, 2.5, col(KIND[d.kind]));
-  text(c, fit(s, x1 - x0 - 10, size), x0, y, x1 - x0 - 10, size + 5, F(500, size), col(C.muted), 'right');
-}
-
-// العدّاد: الرقم ووحدته على نفس الخط
+// العدّاد: الرقم ووحدته على نفس الخط، والوحدة بلون نوع المناسبة
 function count(c, d, x0, x1, y, size) {
+  const accent = col(KIND[d.kind]);
   if (d.unit) {
     text(c, d.big, x0, y, x1 - x0, size * 1.2, F(600, size), col(C.ink), 'right');
     const numW = d.big.length * size * 0.58;
-    text(c, d.unit, x0, y + size * 0.5, x1 - x0 - numW - 6, size * 0.4, F(500, Math.round(size * 0.27)), col(C.muted), 'right');
+    text(c, d.unit, x0, y + size * 0.5, x1 - x0 - numW - 6, size * 0.4, F(600, Math.round(size * 0.28)), accent, 'right');
   } else {
-    text(c, d.big, x0, y + size * 0.22, x1 - x0, size * 0.8, F(600, Math.round(size * 0.56)), col(C.ink), 'right');
+    text(c, d.big, x0, y + size * 0.22, x1 - x0, size * 0.8, F(700, Math.round(size * 0.56)), accent, 'right');
   }
 }
 
-// العنوان مثبّت من الأسفل
-function title(c, d, x0, x1, bottom, size) {
-  const w = x1 - x0;
-  let fs = size, lines = Math.ceil(estW(d.title, fs) / w);
-  if (lines > 2) { fs = size - 1.5; lines = Math.min(3, Math.ceil(estW(d.title, fs) / w)); }
-  const lh = fs * 1.3;
-  text(c, d.title, x0, bottom - lines * lh, w, lines * lh + 4, F(600, fs), col(C.ink), 'right');
+// عدد أسطر العنوان وحجمه
+function titleFit(t, w, size) {
+  let fs = size, lines = Math.ceil(estW(t, fs) / w);
+  if (lines > 2) { fs = size - 1.5; lines = Math.min(3, Math.ceil(estW(t, fs) / w)); }
+  return { fs: fs, lines: Math.max(1, lines), lh: fs * 1.32 };
 }
 
 // ---------- التخطيطات ----------
@@ -180,21 +173,36 @@ function drawSmall(d) {
   const W = 170, H = 170, P = 16, c = canvas(W, H);
   base(c, W, H);
   moon(c, P + 9, P + 8, 9, d.day, FLAT);
-  label(c, d, d.hijri, P + 24, W - P, P, 12);
-  count(c, d, P, W - P, 38, 56);
-  title(c, d, P, W - P, H - P, 14);
+  text(c, d.hijri, P + 24, P - 1, W - 2 * P - 24, 18, F(600, 12.5), col(C.moon), 'right');
+  count(c, d, P, W - P, 30, 52);
+  // العنوان مثبّت من الأسفل فوق التاريخ الميلادي
+  const dateY = H - P - 14, t = titleFit(d.title, W - 2 * P, 14);
+  text(c, d.title, P, dateY - 3 - t.lines * t.lh, W - 2 * P, t.lines * t.lh + 4, F(600, t.fs), col(C.ink), 'right');
+  text(c, fit(d.greg, W - 2 * P, 11), P, dateY, W - 2 * P, 16, F(400, 11), col(C.muted), 'right');
   return c.getImage();
 }
 
 function drawMedium(d) {
-  const W = 364, H = 170, P = 20, c = canvas(W, H);
+  const W = 364, H = 170, P = 18, c = canvas(W, H);
   base(c, W, H);
-  moon(c, P + 44, H / 2, 32, d.day, FLAT);
-  const x0 = 148, x1 = W - P;
-  label(c, d, d.hijri + ' · ' + d.greg, x0, x1, P, 12);
-  count(c, d, x0, x1, 38, 44);
-  title(c, d, x0, x1, d.next ? H - P - 22 : H - P, 16);
-  if (d.next) text(c, fit('التالية ' + d.next.rel + ' · ' + d.next.title, x1 - x0, 11), x0, H - P - 14, x1 - x0, 16, F(400, 11), col(C.muted, 0.8), 'right');
+  // العمود الأيسر: القمر وتاريخ المناسبة
+  const cx = 82;
+  moon(c, cx, 64, 36, d.day, FLAT);
+  text(c, d.hijri, cx - 66, 110, 132, 20, F(600, 15), col(C.moon), 'center');
+  text(c, d.greg, cx - 66, 131, 132, 16, F(400, 11), col(C.muted), 'center');
+
+  // العمود الأيمن: العدّاد، ثم العنوان، ثم التالية تحت خط رفيع
+  const x0 = 170, x1 = W - P, w = x1 - x0;
+  count(c, d, x0, x1, 10, 46);
+  const t = titleFit(d.title, w, 17);
+  const maxLines = d.next ? 2 : 3;
+  text(c, d.title, x0, 68, w, Math.min(t.lines, maxLines) * t.lh + 4, F(600, t.fs), col(C.ink), 'right');
+  if (d.next) {
+    const ny = H - P - 16;
+    c.setFillColor(col(C.rim, 0.1)); c.fillRect(R(x0, ny - 9, w, 0.75));
+    disc(c, x1 - 2.5, ny + 8, 2.5, col(KIND[d.next.kind]));
+    text(c, fit(d.next.rel + ' · ' + d.next.title, w - 11, 11), x0, ny, w - 10, 16, F(400, 11), col(C.muted), 'right');
+  }
   return c.getImage();
 }
 
