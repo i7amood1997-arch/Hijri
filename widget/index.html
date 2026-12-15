@@ -60,7 +60,7 @@
         <div class="s" style="color:var(--muted);font-size:13px">ما يحتاج حساب ولا Mac.</div></li>
       <li>ثبّت خط الويدجت (مرة وحدة) حتى يطلع بنفس خط المعاينة:
         <a class="btn" id="font" href="hadi-font.mobileconfig" style="display:block;text-align:center;text-decoration:none">تثبيت الخط</a>
-        <div class="s" style="color:var(--muted);font-size:13px">افتح الصفحة في Safari واضغط الزر ← «سماح» ← افتح الإعدادات ← «تم تنزيل ملف التعريف» ← تثبيت. يظهر «غير موثّق» لأنه ملف خط بسيط بدون توقيع، وتقدر تحذفه أي وقت من الإعدادات ← عام ← VPN وإدارة الجهاز. بدون الخط يشتغل الويدجت بخط الآيفون العادي.</div></li>
+        <div class="s" style="color:var(--muted);font-size:13px">افتح الصفحة في Safari واضغط الزر ← «سماح» ← افتح الإعدادات ← «تم تنزيل ملف التعريف» ← تثبيت. يظهر «غير موثّق» لأنه ملف خط بسيط بدون توقيع، وتقدر تحذفه أي وقت من الإعدادات ← عام ← VPN وإدارة الجهاز. لو نزل الملف في تطبيق «الملفات» بدل ما يفتح التثبيت: افتح الملفات ← التنزيلات ← اضغط على hadi-font ← ثم كمل من الإعدادات. بدون الخط يشتغل الويدجت بخط الآيفون العادي.</div></li>
       <li>اضغط الزر تحت لنسخ سكربت الويدجت:
         <button class="btn" id="copy">نسخ سكربت الويدجت</button>
         <div class="ok" id="ok" role="status"></div></li>
@@ -95,6 +95,16 @@
         document.getElementById('ok').textContent = '';
         preview();
       });
+    });
+
+    // GitHub Pages يرسل الملف بنوع عام، فنعطيه لـ Safari بنوع ملف التعريف حتى يعرض التثبيت
+    document.getElementById('font').addEventListener('click', function (e) {
+      if (!window.Blob || !window.URL) return;
+      e.preventDefault();
+      var a = this;
+      fetch(a.getAttribute('href')).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+        location.href = URL.createObjectURL(new Blob([buf], { type: 'application/x-apple-aspen-config' }));
+      }).catch(function () { location.href = a.getAttribute('href'); });
     });
 
     document.getElementById('copy').addEventListener('click', function () {
