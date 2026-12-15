@@ -36,6 +36,7 @@
   Path.prototype.closeSubpath = function () { this.p.closePath(); };
   Path.prototype.addEllipse = function (r) { this.p.ellipse(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2, 0, 0, Math.PI * 2); };
   Path.prototype.addRect = function (r) { this.p.rect(r.x, r.y, r.width, r.height); };
+  Path.prototype.addRoundedRect = function (r, cw) { this.p.roundRect(r.x, r.y, r.width, r.height, cw); };
 
   function DrawContext() { this.align = 'left'; this.font = Font.systemFont(12); this.textColor = Color.black(); this.path = null; }
   Object.defineProperty(DrawContext.prototype, 'size', {
