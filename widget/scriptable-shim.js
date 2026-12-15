@@ -2,7 +2,8 @@
 // للمعاينة في صفحة التثبيت. ليس جزءاً من الويدجت على الآيفون.
 (function (root) {
   'use strict';
-  var SCALE = 3, FAMILY = '"Vazirmatn", system-ui, sans-serif';
+  // نفس خط الآيفون (خط النظام) لما تُفتح الصفحة من الآيفون، وVazirmatn بديل في غيره
+  var SCALE = 3, FAMILY = '-apple-system, system-ui, "Vazirmatn", sans-serif', ROUNDED = 'ui-rounded, ' + FAMILY;
 
   function Size(w, h) { this.width = w; this.height = h; }
   function Point(x, y) { this.x = x; this.y = y; }
@@ -19,12 +20,12 @@
   Color.gray = function () { return new Color('#8e8e93'); };
   Color.clear = function () { return new Color('#000000', 0); };
 
-  function F(weight) { return function (size) { return { size: size, css: weight + ' ' + size + 'px ' + FAMILY }; }; }
+  function F(weight, rounded) { return function (size) { return { size: size, css: weight + ' ' + size + 'px ' + (rounded ? ROUNDED : FAMILY) }; }; }
   var Font = {
     systemFont: F(400), regularSystemFont: F(400), mediumSystemFont: F(500), semiboldSystemFont: F(600),
     boldSystemFont: F(700), heavySystemFont: F(800), blackSystemFont: F(900),
-    regularRoundedSystemFont: F(400), mediumRoundedSystemFont: F(500), semiboldRoundedSystemFont: F(600),
-    boldRoundedSystemFont: F(700), heavyRoundedSystemFont: F(800), blackRoundedSystemFont: F(900)
+    regularRoundedSystemFont: F(400, 1), mediumRoundedSystemFont: F(500, 1), semiboldRoundedSystemFont: F(600, 1),
+    boldRoundedSystemFont: F(700, 1), heavyRoundedSystemFont: F(800, 1), blackRoundedSystemFont: F(900, 1)
   };
 
   function Path() { this.p = new Path2D(); }
