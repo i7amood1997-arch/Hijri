@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="../css/app.css">
+<style>body{background:#0b0f14;overflow:auto;margin:0;font-family:Vazirmatn}
+.opt{padding:22px 22px 10px}.opt h2{color:#f4f1ea;font:700 20px Vazirmatn;margin:0 0 4px}.opt p{color:#8d9caa;font:400 13px Vazirmatn;margin:0 0 14px}
+.row{display:flex;gap:16px;align-items:flex-start}.s{width:158px;height:158px;border-radius:22px;overflow:hidden;flex:none}.m{width:338px;height:158px;border-radius:22px;overflow:hidden;flex:none}
+.cv{width:100%;height:100%;display:block}</style></head><body>
+<div id="root"></div>
+<script src="scriptable-shim.js"></script>
+<script>
+var O=[['a','أ — هادئ','القمر في المنتصف، واسم المناسبة هو الأهم، والعدّ سطر ملوّن.'],['b','ب — العدّاد','رقم كبير يُقرأ من بعيد، والباقي يخدمه.'],['c','ج — القائمة','المناسبات الثلاث القادمة، لكل وحدة قمرها وعدّها.']];
+var st=new URLSearchParams(location.search).get('style')||'night';
+fetch('hadi-widget.js').then(r=>r.text()).then(code=>{
+ O.forEach(o=>{var d=document.createElement('div');d.className='opt';d.innerHTML='<h2>'+o[1]+'</h2><p>'+o[2]+'</p><div class="row"><div class="s"></div><div class="m"></div></div>';root.appendChild(d);
+  var cc=code.replace(/const LAYOUT = '\w+';/,"const LAYOUT = '"+o[0]+"';").replace("const STYLE = 'night';","const STYLE = '"+st+"';");
+  ScriptableShim.run(cc,{family:'small'}).then(w=>ScriptableShim.mount(d.querySelector('.s'),w));
+  ScriptableShim.run(cc,{family:'medium'}).then(w=>ScriptableShim.mount(d.querySelector('.m'),w));});
+});
+</script></body></html>

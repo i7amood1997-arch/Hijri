@@ -15,6 +15,7 @@ const FILES = ['js/hijri.js', 'js/calendar-data.js', 'js/events.js'];
 const TZ = 3;                 // توقيت البحرين
 const REFRESH_HOURS = 6;      // كل كم ساعة نجدد ملفات الحساب من الموقع
 const STYLE = 'night';        // 'night' كحلي ليلي، 'black' أسود بالكامل
+const LAYOUT = 'cur';         // 'cur' الحالي، 'a' هادئ، 'b' العدّاد، 'c' القائمة
 
 // ---------- الألوان ----------
 const C = { night: '#0d1924', moon: '#f1e2b4', moonDark: '#1e2d3b', rim: '#f4e6b8', ink: '#f4f1ea', muted: '#8d9caa' };
@@ -60,7 +61,7 @@ function compute(index) {
   const d = new Date(Date.now() + TZ * 3600e3);
   const today = H.gregToJdn(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
   const found = [];
-  for (let j = today; j < today + 400 && found.length < index + 2; j++) {
+  for (let j = today; j < today + 400 && found.length < index + 3; j++) {
     const h = hj.fromJdn(j);
     E.on(h.m, h.d, hj.monthLength(h.y, h.m), h.y).forEach((ev) => found.push({ jdn: j, h: h, ev: ev }));
   }
@@ -78,6 +79,11 @@ function compute(index) {
     day: pick.h.d,
     hijri: pick.h.d + ' ' + H.HIJRI_MONTHS[pick.h.m - 1],
     greg: H.WEEKDAYS[H.weekday(pick.jdn)] + ' ' + g.d + ' ' + H.GREG_MONTHS[g.m - 1],
+    list: found.slice(index, index + 3).map((f) => {
+      const gg = H.jdnToGreg(f.jdn);
+      return { title: split(f.ev.title)[0], rel: relText(f.jdn - today, f.ev.night), kind: typeKey(f.ev.type), day: f.h.d,
+        hijri: f.h.d + ' ' + H.HIJRI_MONTHS[f.h.m - 1], greg: H.WEEKDAYS[H.weekday(f.jdn)] + ' ' + gg.d + ' ' + H.GREG_MONTHS[gg.m - 1] };
+    }),
     next: next ? { title: split(next.ev.title)[0], rel: relText(next.jdn - today, next.ev.night), kind: typeKey(next.ev.type) } : null
   };
 }
@@ -169,6 +175,100 @@ function titleFit(t, w, size) {
 }
 
 // ---------- التخطيطات ----------
+const hair = (c, x, y, w) => { c.setFillColor(col(C.rim, 0.1)); c.fillRect(R(x, y, w, 0.75)); };
+
+// (أ) هادئ: القمر محور التصميم، والعنوان هو البطل، والعدّ سطر ملوّن
+function smallA(d) {
+  const W = 170, H = 170, P = 16, c = canvas(W, H);
+  base(c, W, H);
+  moon(c, W / 2, 34, 15, d.day, FLAT);
+  text(c, d.hijri, P, 55, W - 2 * P, 18, F(600, 12), col(C.moon), 'center');
+  const t = titleFit(d.title, W - 2 * P, 15), n = Math.min(t.lines, 2);
+  text(c, d.title, P, 78 + (52 - n * t.lh) / 2, W - 2 * P, n * t.lh + 4, F(600, t.fs), col(C.ink), 'center');
+  text(c, d.rel, P, H - P - 17, W - 2 * P, 19, F(600, 13.5), col(KIND[d.kind]), 'center');
+  return c.getImage();
+}
+function mediumA(d) {
+  const W = 364, H = 170, P = 18, c = canvas(W, H);
+  base(c, W, H);
+  moon(c, 80, H / 2, 40, d.day, FLAT);
+  const x0 = 160, x1 = W - P, w = x1 - x0;
+  text(c, fit(d.hijri + ' · ' + d.greg, w, 12), x0, 18, w, 17, F(500, 12), col(C.moon, 0.9), 'right');
+  const t = titleFit(d.title, w, 19), n = Math.min(t.lines, 2);
+  text(c, d.title, x0, 42, w, n * t.lh + 4, F(600, t.fs), col(C.ink), 'right');
+  text(c, d.rel, x0, 46 + n * t.lh, w, 20, F(600, 14), col(KIND[d.kind]), 'right');
+  if (d.next) {
+    hair(c, x0, H - P - 24, w);
+    text(c, fit('ثم ' + d.next.rel + ' · ' + d.next.title, w, 11), x0, H - P - 16, w, 16, F(400, 11), col(C.muted), 'right');
+  }
+  return c.getImage();
+}
+
+// (ب) العدّاد: رقم كبير يُقرأ من بعيد، وكل شيء آخر يخدمه
+function smallB(d) {
+  const W = 170, H = 170, P = 16, c = canvas(W, H);
+  base(c, W, H);
+  moon(c, P + 8, P + 8, 8, d.day, FLAT);
+  text(c, d.hijri, P + 22, P - 1, W - 2 * P - 22, 18, F(500, 12), col(C.moon), 'right');
+  count(c, d, P, W - P, 24, 72);
+  const t = titleFit(d.title, W - 2 * P, 14), n = Math.min(t.lines, 2);
+  text(c, d.title, P, H - P - n * t.lh, W - 2 * P, n * t.lh + 4, F(600, t.fs), col(C.ink), 'right');
+  return c.getImage();
+}
+function mediumB(d) {
+  const W = 364, H = 170, P = 18, c = canvas(W, H);
+  base(c, W, H);
+  const a = col(KIND[d.kind]);
+  if (d.unit) {
+    text(c, d.big, P, 14, 130, 110, F(600, 92), col(C.ink), 'center');
+    text(c, d.unit, P, 118, 130, 22, F(600, 15), a, 'center');
+  } else {
+    text(c, d.big, P, 58, 130, 44, F(700, 32), a, 'center');
+  }
+  c.setFillColor(col(C.rim, 0.1)); c.fillRect(R(158, P + 6, 0.75, H - 2 * P - 12));
+  const x0 = 176, x1 = W - P, w = x1 - x0;
+  moon(c, x1 - 8, 27, 8, d.day, FLAT);
+  text(c, d.hijri, x0, 18, w - 22, 18, F(600, 12.5), col(C.moon), 'right');
+  const t = titleFit(d.title, w, 18), n = Math.min(t.lines, 2);
+  text(c, d.title, x0, 46, w, n * t.lh + 4, F(600, t.fs), col(C.ink), 'right');
+  text(c, d.greg, x0, 50 + n * t.lh, w, 16, F(400, 11.5), col(C.muted), 'right');
+  if (d.next) text(c, fit('ثم ' + d.next.rel + ' · ' + d.next.title, w, 11), x0, H - P - 16, w, 16, F(400, 11), col(C.muted, 0.85), 'right');
+  return c.getImage();
+}
+
+// (ج) القائمة: جدول المناسبات القادمة، لكل واحدة قمرها
+function smallC(d) {
+  const W = 170, H = 170, P = 16, c = canvas(W, H);
+  base(c, W, H);
+  moon(c, W - P - 8, P + 8, 8, d.day, FLAT);
+  text(c, d.hijri, P, P - 1, W - 2 * P - 22, 18, F(600, 12), col(C.moon), 'right');
+  const t = titleFit(d.title, W - 2 * P, 15), n = Math.min(t.lines, 2);
+  text(c, d.title, P, 38, W - 2 * P, n * t.lh + 4, F(600, t.fs), col(C.ink), 'right');
+  text(c, d.rel, P, 42 + n * t.lh, W - 2 * P, 19, F(600, 13), col(KIND[d.kind]), 'right');
+  if (d.next) {
+    hair(c, P, 120, W - 2 * P);
+    text(c, fit(d.next.title, W - 2 * P, 11.5), P, 127, W - 2 * P, 16, F(500, 11.5), col(C.ink, 0.8), 'right');
+    text(c, d.next.rel, P, 143, W - 2 * P, 15, F(400, 10.5), col(C.muted), 'right');
+  }
+  return c.getImage();
+}
+function mediumC(d) {
+  const W = 364, H = 170, P = 14, c = canvas(W, H);
+  base(c, W, H);
+  const rows = d.list.slice(0, 3), rh = (H - 2 * P) / 3;
+  rows.forEach((e, i) => {
+    const y = P + i * rh, first = i === 0;
+    if (i) hair(c, 20, y, W - 40);
+    moon(c, 34, y + rh / 2, first ? 13 : 11, e.day, FLAT);
+    text(c, e.rel, 56, y + rh / 2 - (first ? 10 : 9), 92, 22, F(600, first ? 14 : 12.5), col(KIND[e.kind], first ? 1 : 0.85), 'left');
+    const x0 = 150, x1 = W - 20, w = x1 - x0;
+    text(c, fit(e.title, w, first ? 15 : 13.5), x0, y + 7, w, 21, F(600, first ? 15 : 13.5), col(C.ink, first ? 1 : 0.88), 'right');
+    text(c, e.hijri + ' · ' + e.greg, x0, y + (first ? 27 : 26), w, 15, F(400, 10.5), col(C.muted), 'right');
+  });
+  return c.getImage();
+}
+
+// التصميم الحالي (قبل اختيار أحد الخيارات)
 function drawSmall(d) {
   const W = 170, H = 170, P = 16, c = canvas(W, H);
   base(c, W, H);
@@ -205,6 +305,8 @@ function drawMedium(d) {
   }
   return c.getImage();
 }
+
+const LAYOUTS = { cur: { small: drawSmall, medium: drawMedium }, a: { small: smallA, medium: mediumA }, b: { small: smallB, medium: mediumB }, c: { small: smallC, medium: mediumC } };
 
 // شاشة القفل: أبيض بدرجات شفافية (iOS يلوّنه حسب خلفية القفل)
 const LOCK = { lit: '#ffffff', dark: '#ffffff', darkAlpha: 0.22, halo: false, craters: false, rimAlpha: 0.5 };
@@ -245,7 +347,8 @@ function build(data, family) {
     return w;
   }
   w.backgroundColor = new Color(C.night);
-  w.backgroundImage = family === 'small' ? drawSmall(data) : drawMedium(data);
+  const L = LAYOUTS[LAYOUT] || LAYOUTS.cur;
+  w.backgroundImage = family === 'small' ? L.small(data) : L.medium(data);
   return w;
 }
 
