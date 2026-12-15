@@ -659,6 +659,7 @@
         row('qibla', 'compass', 'القبلة', 'اتجاه القبلة من موقعك') +
         row('tasbih', 'beads', 'المسبحة', 'تسبيح الزهراء (ع) وعدّاد حر') +
         row('notify', 'bell', 'التنبيهات', 'الأذان والمناسبات') +
+        '<a class="row" href="widget/" style="text-decoration:none;color:inherit"><span class="ic">' + ic('today') + '</span><div class="tx"><div class="t">ويدجت الآيفون</div><div class="s">المناسبة القادمة على الشاشة الرئيسية</div></div>' + ic('fwd', 'chev') + '</a>' +
         '</div><div class="sec-h">التطبيق</div><div class="group">' +
         row('settings', 'gear', 'الإعدادات', 'المرجع، المدينة، الأرقام، المواقيت') +
         row('about', 'info', 'عن التطبيق', '') + '</div>';
