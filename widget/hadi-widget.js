@@ -2,23 +2,25 @@
 // يسحب حساب التاريخ الهجري والمناسبات من موقع التقويم نفسه، فيتحدث تلقائياً مع تحديثات التقويم،
 // ويحفظ نسخة على الجهاز فيعمل حتى بدون إنترنت.
 //
+// التصميم: سماء ليل، والقمر مرسوم بطوره الحقيقي ليلة المناسبة في الشهر الهجري.
+//
 // معامل الويدجت (اختياري): رقم المناسبة. اتركه فارغاً للقادمة، 2 للتي بعدها، 3 وهكذا.
 //   حتى تضيف أكثر من ويدجت بمناسبات مختلفة.
 //
-// icon-color: teal; icon-glyph: calendar-alt;
+// icon-color: deep-blue; icon-glyph: moon;
 
 const BASE = 'https://i7amood1997-arch.github.io/Hijri/';
 const FILES = ['js/hijri.js', 'js/calendar-data.js', 'js/events.js'];
 const TZ = 3;                 // توقيت البحرين
 const REFRESH_HOURS = 6;      // كل كم ساعة نجدد ملفات الحساب من الموقع
 
-// ألوان أنواع المناسبات (فاتح / داكن) — نفس ألوان التطبيق
-const KIND = {
-  joy:    { l: '#1f8a5b', d: '#4cc58d' },
-  grief:  { l: '#a2394b', d: '#e07a8b' },
-  eid:    { l: '#b27a12', d: '#e0b04e' },
-  info:   { l: '#0b6b5c', d: '#44c1a4' }
+// ---------- الألوان ----------
+const C = {
+  night: '#071019', sky: '#163a55', moon: '#f3e3b0', moonDark: '#1a3044', rim: '#f4e6b8',
+  ink: '#f6efdf', muted: '#9fb3c3', star: '#fdf6de'
 };
+// لون نوع المناسبة: ولادة، شهادة، عيد، غيرها
+const KIND = { joy: '#62d29f', grief: '#ee8d9c', eid: '#f2c462', info: '#63cdb6' };
 const typeKey = (t) => (t === 'joy' ? 'joy' : t === 'grief' ? 'grief' : t === 'eid' ? 'eid' : 'info');
 
 // ---------- تحميل ملفات الحساب (مع نسخة محلية) ----------
@@ -47,6 +49,9 @@ async function loadLibs() {
 }
 
 // ---------- الحساب ----------
+const daysWord = (n) => (n <= 10 ? 'أيام' : 'يوماً');
+const relText = (n, night) => (n === 0 ? 'اليوم' : n === 1 ? (night ? 'الليلة' : 'غداً') : n === 2 ? 'بعد يومين' : 'بعد ' + n + ' ' + daysWord(n));
+
 function compute(index) {
   const H = globalThis.Hijri, CD = globalThis.CalendarData, E = globalThis.Occasions;
   const hj = H.create({ offset: 0, overrides: CD.toJdnMap(CD.HAWZA, H.gregToJdn) });
@@ -62,94 +67,217 @@ function compute(index) {
   const n = pick.jdn - today;
   const split = (t) => { const i = t.indexOf(' — '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 3)]; };
   const g = H.jdnToGreg(pick.jdn);
-  const tt = split(pick.ev.title);
   const word = n === 0 ? 'اليوم' : n === 1 ? (pick.ev.night ? 'الليلة' : 'غداً') : n === 2 ? 'يومان' : null;
   return {
     kind: typeKey(pick.ev.type), n: n,
-    big: word || String(n), unit: word ? '' : (n <= 10 ? 'أيام' : 'يوماً'),
-    rel: word || ('بعد ' + n + (n <= 10 ? ' أيام' : ' يوماً')),
-    title: tt[0], extra: tt[1],
+    big: word || String(n), unit: word ? '' : daysWord(n),
+    rel: relText(n, pick.ev.night),
+    title: split(pick.ev.title)[0],
+    day: pick.h.d,
     hijri: pick.h.d + ' ' + H.HIJRI_MONTHS[pick.h.m - 1],
     greg: H.WEEKDAYS[H.weekday(pick.jdn)] + ' ' + g.d + ' ' + H.GREG_MONTHS[g.m - 1],
-    next: next ? { title: split(next.ev.title)[0], rel: (next.jdn - today === 0 ? 'اليوم' : next.jdn - today === 1 ? 'غداً' : 'بعد ' + (next.jdn - today) + (next.jdn - today <= 10 ? ' أيام' : ' يوماً')), kind: typeKey(next.ev.type) } : null
+    next: next ? { title: split(next.ev.title)[0], rel: relText(next.jdn - today, next.ev.night), kind: typeKey(next.ev.type) } : null
   };
 }
 
-// ---------- ألوان ----------
-const hex = (c) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-const mix = (a, b, t) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v * t + B[i] * (1 - t)).toString(16).padStart(2, '0')).join(''); };
-const dyn = (l, d) => Color.dynamic(new Color(l), new Color(d));
+// ---------- أدوات الرسم ----------
+const col = (h, a) => new Color(h, a == null ? 1 : a);
+const R = (x, y, w, h) => new Rect(x, y, w, h);
 
-// ---------- الرسم ----------
-function rtlRow(parent) { const r = parent.addStack(); r.layoutHorizontally(); r.centerAlignContent(); r.addSpacer(); return r; }
+function canvas(w, h) {
+  const c = new DrawContext();
+  c.size = new Size(w, h);
+  c.opaque = false;
+  c.respectScreenScale = true;
+  return c;
+}
+function disc(c, x, y, r, color) { c.setFillColor(color); c.fillEllipse(R(x - r, y - r, r * 2, r * 2)); }
+// توهج ناعم: دوائر متراكبة شفافة
+function glow(c, x, y, r0, r1, hexc, a, steps) {
+  for (let i = 0; i < steps; i++) disc(c, x, y, r1 - (r1 - r0) * (i / steps), col(hexc, a));
+}
+// عرض تقريبي للنص (لاختيار عدد الأسطر والاختصار)
+const estW = (s, size, k) => s.length * size * (k || 0.42);
+function fit(s, w, size) {
+  if (estW(s, size, 0.37) <= w) return s;
+  const max = Math.max(4, Math.floor(w / (size * 0.37)) - 1);
+  return s.slice(0, max).replace(/\s+\S*$/, '') + '…';
+}
+function text(c, s, x, y, w, h, font, color, align) {
+  c.setFont(font); c.setTextColor(color);
+  if (align === 'center') c.setTextAlignedCenter(); else if (align === 'left') c.setTextAlignedLeft(); else c.setTextAlignedRight();
+  c.drawTextInRect(s, R(x, y, w, h));
+}
+
+// نجوم ثابتة المواقع (مولّد عشوائي ببذرة)
+function stars(c, x0, y0, w, h, count, seed) {
+  let s = seed;
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < count; i++) {
+    const x = x0 + rnd() * w, y = y0 + rnd() * h, r = 0.45 + rnd() * 0.75, a = 0.18 + rnd() * 0.45;
+    disc(c, x, y, r, col(C.star, a));
+  }
+}
+
+// القمر بطوره في اليوم الهجري: يزيد من اليمين أول الشهر، ويكتمل في منتصفه، ثم ينقص من اليمين
+function moon(c, cx, cy, r, day, o) {
+  o = o || {};
+  const lit = o.lit || C.moon, dark = o.dark || C.moonDark;
+  if (o.halo !== false) glow(c, cx, cy, r, r * 1.9, o.haloColor || '#ffe7a3', 0.022, 22);
+  disc(c, cx, cy, r, col(dark, o.darkAlpha == null ? 1 : o.darkAlpha));
+  let p = ((day - 0.5) / 29.53) % 1;
+  const waning = p > 0.5;
+  if (waning) p = 1 - p;
+  let k = Math.cos(2 * Math.PI * p);           // 1 = محاق، -1 = بدر
+  k = Math.min(k, 0.8);                         // الهلال يبقى ظاهراً
+  const side = waning ? -1 : 1, N = 48;
+  const path = new Path();
+  for (let i = 0; i <= N; i++) {                // الحافة الخارجية من الأعلى للأسفل
+    const t = -Math.PI / 2 + Math.PI * (i / N);
+    const pt = new Point(cx + side * r * Math.cos(t), cy + r * Math.sin(t));
+    if (i === 0) path.move(pt); else path.addLine(pt);
+  }
+  for (let i = N; i >= 0; i--) {                // خط الظل من الأسفل للأعلى
+    const t = -Math.PI / 2 + Math.PI * (i / N);
+    path.addLine(new Point(cx + side * k * r * Math.cos(t), cy + r * Math.sin(t)));
+  }
+  path.closeSubpath();
+  c.addPath(path); c.setFillColor(col(lit, o.litAlpha == null ? 1 : o.litAlpha)); c.fillPath();
+  // تضاريس خفيفة على الجزء المضيء فقط
+  if (o.craters !== false) {
+    [[-0.28, -0.22, 0.17], [0.22, 0.18, 0.2], [0.02, 0.45, 0.1], [0.38, -0.35, 0.09]].forEach(([fx, fy, fr]) => {
+      const px = fx * r, py = fy * r, cr = fr * r, t = Math.asin(Math.max(-1, Math.min(1, py / r)));
+      const lo = side > 0 ? k * r * Math.cos(t) : -r * Math.cos(t), hi = side > 0 ? r * Math.cos(t) : -k * r * Math.cos(t);
+      if (px - cr > lo && px + cr < hi) disc(c, cx + px, cy + py, cr, col('#cfa955', 0.22));
+    });
+  }
+  c.setStrokeColor(col(C.rim, o.rimAlpha == null ? 0.22 : o.rimAlpha)); c.setLineWidth(1);
+  const rim = new Path(); rim.addEllipse(R(cx - r, cy - r, r * 2, r * 2)); c.addPath(rim); c.strokePath();
+}
+
+// سماء الليل: أساس داكن + توهج أزرق حول القمر + لمسة بلون نوع المناسبة
+function sky(c, w, h, mx, my, accent) {
+  c.setFillColor(col(C.night)); c.fillRect(R(0, 0, w, h));
+  glow(c, mx, my, 0, Math.max(w, h) * 1.05, C.sky, 0.028, 48);
+  glow(c, mx, my, 0, h * 0.75, accent, 0.012, 24);
+  // تعتيم خفيف أسفل الويدجت ليقرأ النص بوضوح
+  for (let i = 0; i < 12; i++) { c.setFillColor(col(C.night, 0.05)); c.fillRect(R(0, h * (0.5 + i * 0.04), w, h)); }
+}
+
+// ---------- التخطيطات ----------
+function drawSmall(d) {
+  const W = 170, H = 170, P = 16, a = KIND[d.kind];
+  const c = canvas(W, H);
+  const mx = P + 21, my = P + 21;
+  sky(c, W, H, mx, my, a);
+  stars(c, 4, 4, 80, 78, 14, 7);
+  moon(c, mx, my, 20, d.day);
+
+  // العدّاد أعلى اليمين
+  const x0 = 70, cw = W - P - x0;
+  if (d.unit) {
+    text(c, d.big, x0, 6, cw, 62, Font.heavyRoundedSystemFont(52), col(C.ink), 'right');
+    text(c, d.unit, x0, 64, cw, 18, Font.semiboldSystemFont(13), col(a), 'right');
+  } else {
+    text(c, d.big, x0 - 6, 22, cw + 6, 36, Font.heavySystemFont(26), col(a), 'right');
+  }
+
+  // العنوان والتاريخ أسفل
+  let fs = 15;
+  let lines = Math.ceil(estW(d.title, fs) / (W - 2 * P));
+  if (lines > 2) { fs = 13.5; lines = Math.min(3, Math.ceil(estW(d.title, fs) / (W - 2 * P))); }
+  const lh = fs * 1.28, dateY = H - P - 13;
+  text(c, d.title, P, dateY - 5 - lines * lh, W - 2 * P, lines * lh + 4, Font.boldSystemFont(fs), col(C.ink), 'right');
+  text(c, fit(d.hijri + ' · ' + d.greg, W - 2 * P, 11), P, dateY, W - 2 * P, 15, Font.mediumSystemFont(11), col(C.muted), 'right');
+  return c.getImage();
+}
+
+function drawMedium(d) {
+  const W = 364, H = 170, P = 18, a = KIND[d.kind];
+  const c = canvas(W, H);
+  const mx = 82, my = 70;
+  sky(c, W, H, mx, my, a);
+  stars(c, 6, 6, 150, 100, 20, 11);
+  moon(c, mx, my, 34, d.day);
+  // تحت القمر: التاريخ الهجري
+  text(c, d.hijri, 12, 116, 140, 20, Font.semiboldSystemFont(15), col(C.moon), 'center');
+  text(c, d.greg, 12, 137, 140, 15, Font.mediumSystemFont(11), col(C.muted), 'center');
+  // فاصل رفيع
+  c.setFillColor(col(C.rim, 0.09)); c.fillRect(R(162, 26, 0.75, H - 52));
+
+  const x0 = 180, x1 = W - P, cw = x1 - x0;
+  if (d.unit) {
+    const fsN = 46, numW = d.big.length * fsN * 0.6;
+    text(c, d.big, x0, 6, cw, 56, Font.heavyRoundedSystemFont(fsN), col(C.ink), 'right');
+    text(c, d.unit, x0, 32, cw - numW - 8, 20, Font.semiboldSystemFont(14), col(a), 'right');
+  } else {
+    text(c, d.big, x0, 16, cw, 34, Font.heavySystemFont(26), col(a), 'right');
+  }
+
+  let fs = 18;
+  let lines = Math.ceil(estW(d.title, fs) / cw);
+  if (lines > 2) { fs = 15.5; lines = Math.min(3, Math.ceil(estW(d.title, fs) / cw)); }
+  const lh = fs * 1.28;
+  text(c, d.title, x0, 62, cw, lines * lh + 4, Font.boldSystemFont(fs), col(C.ink), 'right');
+
+  if (d.next) {
+    const ny = H - P - 14;
+    disc(c, x1 - 3, ny + 8, 3, col(KIND[d.next.kind]));
+    text(c, fit(d.next.rel + ' · ' + d.next.title, cw - 12, 11), x0, ny, cw - 11, 16, Font.mediumSystemFont(11), col(C.muted), 'right');
+  }
+  return c.getImage();
+}
+
+// شاشة القفل: أبيض بدرجات شفافية (iOS يلوّنه حسب خلفية القفل)
+const LOCK = { lit: '#ffffff', dark: '#ffffff', darkAlpha: 0.22, halo: false, craters: false, rimAlpha: 0.5 };
+
+function drawCircular(d) {
+  const S = 72, c = canvas(S, S);
+  moon(c, S / 2, 15, 8, d.day, LOCK);
+  if (d.unit) {
+    text(c, d.big, 0, 21, S, 32, Font.heavyRoundedSystemFont(26), col('#ffffff'), 'center');
+    text(c, d.unit, 0, 50, S, 14, Font.semiboldSystemFont(10), col('#ffffff', 0.75), 'center');
+  } else {
+    text(c, d.big, 0, 32, S, 22, Font.heavySystemFont(14), col('#ffffff'), 'center');
+  }
+  return c.getImage();
+}
+
+function drawRect(d) {
+  const W = 170, H = 72, c = canvas(W, H);
+  moon(c, 15, H / 2, 13, d.day, LOCK);
+  const x0 = 36, cw = W - x0;
+  text(c, fit(d.rel + ' · ' + d.hijri, cw, 12), x0, 2, cw, 16, Font.semiboldSystemFont(12), col('#ffffff', 0.75), 'right');
+  const fs = estW(d.title, 15) > cw * 2 ? 13 : 15;
+  text(c, d.title, x0, 20, cw, 50, Font.boldSystemFont(fs), col('#ffffff'), 'right');
+  return c.getImage();
+}
 
 function build(data, family) {
   const w = new ListWidget();
   w.url = BASE;
+  w.setPadding(0, 0, 0, 0);
   if (!data) { const t = w.addText('لا توجد مناسبات قريبة'); t.font = Font.mediumSystemFont(14); return w; }
-  const k = KIND[data.kind];
-  const accent = dyn(k.l, k.d), ink = dyn('#111518', '#eef1f2'), muted = dyn('#667078', '#9aa4aa');
 
-  // شاشة القفل
-  if (family === 'accessoryInline') {
-    w.addText(data.rel + ' · ' + data.title);
+  if (family === 'accessoryInline') { w.addText(data.rel + ' · ' + data.title); return w; }
+  if (family === 'accessoryCircular' || family === 'accessoryRectangular') {
+    if (family === 'accessoryCircular') w.addAccessoryWidgetBackground = true;
+    const img = w.addImage(family === 'accessoryCircular' ? drawCircular(data) : drawRect(data));
+    img.centerAlignImage();
     return w;
   }
-  if (family === 'accessoryCircular') {
-    w.addAccessoryWidgetBackground = true;
-    const s = w.addStack(); s.layoutVertically(); s.centerAlignContent();
-    const a = s.addText(data.big); a.font = Font.boldSystemFont(data.unit ? 24 : 15); a.centerAlignText();
-    if (data.unit) { const b = s.addText(data.unit); b.font = Font.systemFont(9); b.centerAlignText(); }
-    return w;
-  }
-  if (family === 'accessoryRectangular') {
-    const a = w.addText(data.title); a.font = Font.boldSystemFont(13); a.lineLimit = 2; a.rightAlignText();
-    const b = w.addText(data.rel + ' · ' + data.hijri); b.font = Font.systemFont(11); b.rightAlignText();
-    return w;
-  }
+  w.backgroundColor = new Color(C.night);
+  w.backgroundImage = family === 'small' ? drawSmall(data) : drawMedium(data);
+  return w;
+}
 
-  // الشاشة الرئيسية
-  w.backgroundColor = dyn(mix(k.l, '#ffffff', 0.13), mix(k.d, '#16191b', 0.2));
-  const small = family === 'small';
-  w.setPadding(small ? 14 : 16, 16, small ? 14 : 16, 16);
-
-  const head = rtlRow(w);
-  const lab = head.addText('المناسبة القادمة'); lab.font = Font.semiboldSystemFont(small ? 11 : 12); lab.textColor = muted;
-  head.addSpacer(5);
-  const dot = head.addText('●'); dot.font = Font.systemFont(9); dot.textColor = accent;
-
-  w.addSpacer(small ? 4 : 6);
-
-  if (small) {
-    const r1 = rtlRow(w);
-    // قراءة عربية: الرقم أقصى اليمين ثم الوحدة على يساره
-    if (data.unit) { const u = r1.addText(data.unit); u.font = Font.semiboldSystemFont(13); u.textColor = accent; r1.addSpacer(4); }
-    const num = r1.addText(data.big); num.font = Font.boldSystemFont(data.unit ? 36 : 28); num.textColor = accent; num.minimumScaleFactor = 0.6;
-    w.addSpacer();
-    const r2 = rtlRow(w);
-    const t = r2.addText(data.title); t.font = Font.boldSystemFont(14); t.textColor = ink; t.lineLimit = 2; t.minimumScaleFactor = 0.8; t.rightAlignText();
-    const r3 = rtlRow(w);
-    const d = r3.addText(data.hijri + ' · ' + data.greg); d.font = Font.systemFont(10.5); d.textColor = muted; d.lineLimit = 1; d.minimumScaleFactor = 0.7; d.rightAlignText();
-    return w;
-  }
-
-  // متوسط: العدد على اليمين (بداية القراءة)، والنص على يساره، وتحتهما «بعدها»
-  const row = w.addStack(); row.layoutHorizontally(); row.centerAlignContent();
-  const tx = row.addStack(); tx.layoutVertically();
-  const t = tx.addText(data.title); t.font = Font.boldSystemFont(17); t.textColor = ink; t.lineLimit = 2; t.minimumScaleFactor = 0.8; t.rightAlignText();
-  if (data.extra) { const e = tx.addText(data.extra); e.font = Font.systemFont(11.5); e.textColor = muted; e.lineLimit = 1; e.rightAlignText(); }
-  const d = tx.addText(data.hijri + ' · ' + data.greg); d.font = Font.systemFont(11.5); d.textColor = muted; d.lineLimit = 1; d.rightAlignText();
-  row.addSpacer(12);
-  const cnt = row.addStack(); cnt.layoutVertically(); cnt.centerAlignContent(); cnt.size = new Size(78, 0);
-  const num = cnt.addText(data.big); num.font = Font.boldSystemFont(data.unit ? 38 : 24); num.textColor = accent; num.centerAlignText(); num.minimumScaleFactor = 0.6;
-  if (data.unit) { const u = cnt.addText(data.unit); u.font = Font.semiboldSystemFont(12); u.textColor = accent; u.centerAlignText(); }
-
-  w.addSpacer();
-  if (data.next) {
-    const nr = rtlRow(w);
-    const a = nr.addText('بعدها: ' + data.next.title + ' · ' + data.next.rel);
-    a.font = Font.mediumSystemFont(11.5); a.textColor = muted; a.lineLimit = 1; a.minimumScaleFactor = 0.75; a.rightAlignText();
-  }
+function errorWidget(msg) {
+  const w = new ListWidget();
+  w.backgroundColor = new Color(C.night);
+  w.setPadding(16, 16, 16, 16);
+  const t = w.addText('تقويم الهادي'); t.font = Font.boldSystemFont(14); t.textColor = new Color(C.moon); t.rightAlignText();
+  w.addSpacer(6);
+  const m = w.addText(msg); m.font = Font.systemFont(11); m.textColor = new Color(C.muted); m.lineLimit = 5; m.rightAlignText();
   return w;
 }
 
@@ -165,9 +293,7 @@ async function main() {
     const now = Date.now() + TZ * 3600e3, nextMid = Math.floor(now / 86400e3 + 1) * 86400e3 - TZ * 3600e3 + 60e3;
     widget.refreshAfterDate = new Date(nextMid);
   } catch (e) {
-    widget = new ListWidget();
-    const t = widget.addText('تقويم الهادي'); t.font = Font.boldSystemFont(14);
-    const m = widget.addText(String(e.message || e)); m.font = Font.systemFont(11); m.textColor = Color.gray(); m.lineLimit = 4;
+    widget = errorWidget(String(e.message || e));
   }
   if (config.runsInWidget) Script.setWidget(widget);
   else if (fam === 'small') await widget.presentSmall();

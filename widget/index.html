@@ -14,21 +14,18 @@
     h1 { font-size: 28px; line-height: 1.3; margin: 0 0 6px; font-weight: 800; }
     .lead { color: var(--muted); margin: 0 0 22px; }
     .prev { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 8px; }
-    .wgt { border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; text-align: start; }
-    .wgt.s { width: 158px; height: 158px; }
-    .wgt.m { width: 338px; max-width: 100%; height: 158px; }
-    .wgt .hd { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); font-weight: 600; }
-    .wgt .hd i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-    .wgt .num { color: var(--c); font-weight: 800; line-height: 1.05; margin-top: 4px; }
-    .wgt .num b { font-size: 36px; } .wgt .num small { font-size: 13px; font-weight: 700; margin-inline-start: 4px; }
-    .wgt .tt { font-weight: 700; font-size: 14px; line-height: 1.35; margin-top: auto; }
-    .wgt .dd { font-size: 10.5px; color: var(--muted); }
-    .wgt.m .row { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
-    .wgt.m .cnt { width: 78px; text-align: center; color: var(--c); flex: none; }
-    .wgt.m .cnt b { display: block; font-size: 38px; font-weight: 800; line-height: 1; }
-    .wgt.m .cnt span { font-size: 12px; font-weight: 700; }
-    .wgt.m .tt { font-size: 17px; margin: 0; } .wgt.m .dd { font-size: 11.5px; }
-    .wgt.m .nx { margin-top: auto; font-size: 11.5px; color: var(--muted); font-weight: 500; }
+    .prev { display: grid; gap: 14px; margin-bottom: 8px; }
+    .wall { border-radius: 26px; padding: 18px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: center;
+      background: radial-gradient(120% 90% at 80% 0%, #3b5f7c 0%, #1b2f44 45%, #0c1521 100%); }
+    .wall.lock { background: radial-gradient(120% 120% at 20% 0%, #44637d 0%, #1d2d3f 55%, #0b131d 100%); gap: 12px; }
+    .wslot { border-radius: 22px; overflow: hidden; box-shadow: 0 10px 24px rgba(0,0,0,.35); background: #071019; flex: none; }
+    .wslot.s { width: 158px; height: 158px; }
+    .wslot.m { width: 338px; max-width: 100%; aspect-ratio: 364 / 170; }
+    .wslot .cv { width: 100%; height: 100%; display: block; }
+    .wslot.r, .wslot.c { background: transparent; box-shadow: none; border-radius: 0; }
+    .wslot.r { width: 170px; height: 72px; }
+    .wslot.c { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,255,255,.14); }
+    .lk { width: 100%; text-align: center; color: #fff; font: 700 64px/1 Vazirmatn, system-ui; letter-spacing: -1px; margin: 4px 0 2px; opacity: .92; }
     ol { padding: 0; margin: 20px 0 0; list-style: none; counter-reset: s; }
     ol li { counter-increment: s; position: relative; padding: 10px 44px 10px 0; min-height: 52px; }
     ol li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: 8px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 800; display: grid; place-items: center; }
@@ -45,8 +42,11 @@
     <h1>ويدجت المناسبة القادمة</h1>
     <p class="lead">ويدجت للشاشة الرئيسية وشاشة القفل في الآيفون، يعرض المناسبة القادمة وكم باقي عليها، ويتحدث لحاله مع تقويم الحوزة. يشتغل عبر تطبيق Scriptable المجاني.</p>
 
-    <div class="prev" id="prev" aria-label="معاينة الويدجت"></div>
-    <p class="note" style="margin-top:0">المعاينة محسوبة الحين من نفس بيانات التقويم.</p>
+    <div class="prev" aria-label="معاينة الويدجت">
+      <div class="wall"><div class="wslot s" id="pv-s"></div><div class="wslot m" id="pv-m"></div></div>
+      <div class="wall lock"><div class="lk">9:41</div><div class="wslot c" id="pv-c"></div><div class="wslot r" id="pv-r"></div></div>
+    </div>
+    <p class="note" style="margin-top:0">المعاينة يرسمها نفس سكربت الويدجت الحين من بيانات التقويم. القمر مرسوم بطوره في ليلة المناسبة من الشهر الهجري.</p>
 
     <ol>
       <li>نزّل تطبيق <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a> من App Store (مجاني).
@@ -61,41 +61,16 @@
 
     <p class="note"><b>أكثر من ويدجت:</b> في خانة <b>Parameter</b> اكتب <b>2</b> لتعرض المناسبة اللي بعد القادمة، و<b>3</b> للثالثة، وهكذا.</p>
     <p class="note"><b>بدون إنترنت:</b> يعرض آخر نسخة حُفظت، ويجدد بياناته كل 6 ساعات لما يتصل.</p>
-    <p class="note">الألوان تتبع الوضع الفاتح والداكن، ولون الخلفية حسب نوع المناسبة: أخضر للولادات، وعنابي للشهادات، وذهبي للأعياد.</p>
+    <p class="note">لون عبارة «أيام» يتبع نوع المناسبة: أخضر للولادات، ووردي للشهادات، وذهبي للأعياد. وفي شاشة القفل يتلوّن الويدجت تلقائياً مع خلفيتك.</p>
   </main>
 
-  <script src="../js/hijri.js"></script>
-  <script src="../js/calendar-data.js"></script>
-  <script src="../js/events.js"></script>
+  <script src="scriptable-shim.js"></script>
   <script>
-    (function () {
-      var H = Hijri, CD = CalendarData, E = Occasions;
-      var K = { joy: '--joy', grief: '--grief', eid: '--eid', info: '--accent' };
-      function tk(t) { return t === 'joy' ? 'joy' : t === 'grief' ? 'grief' : t === 'eid' ? 'eid' : 'info'; }
-      function split(t) { var i = t.indexOf(' — '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 3)]; }
-      var hj = H.create({ overrides: CD.toJdnMap(CD.HAWZA, H.gregToJdn) });
-      var d = new Date(Date.now() + 3 * 3600e3), today = H.gregToJdn(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      var found = [];
-      for (var j = today; j < today + 400 && found.length < 2; j++) {
-        var h = hj.fromJdn(j);
-        E.on(h.m, h.d, hj.monthLength(h.y, h.m), h.y).forEach(function (ev) { found.push({ jdn: j, h: h, ev: ev }); });
-      }
-      function rel(n) { return n === 0 ? 'اليوم' : n === 1 ? 'غداً' : 'بعد ' + n + (n <= 10 ? ' أيام' : ' يوماً'); }
-      var a = found[0]; if (!a) return;
-      var n = a.jdn - today, tt = split(a.ev.title), g = H.jdnToGreg(a.jdn), kind = tk(a.ev.type);
-      var word = n === 0 ? 'اليوم' : n === 1 ? (a.ev.night ? 'الليلة' : 'غداً') : n === 2 ? 'يومان' : null;
-      var num = word || String(n), unit = word ? '' : (n <= 10 ? 'أيام' : 'يوماً');
-      var date = a.h.d + ' ' + H.HIJRI_MONTHS[a.h.m - 1] + ' · ' + H.WEEKDAYS[H.weekday(a.jdn)] + ' ' + g.d + ' ' + H.GREG_MONTHS[g.m - 1];
-      var style = '--c:var(' + K[kind] + ');background:color-mix(in srgb, var(' + K[kind] + ') 13%, var(--surface))';
-      var nx = found[1] ? 'بعدها: ' + split(found[1].ev.title)[0] + ' · ' + rel(found[1].jdn - today) : '';
-      document.getElementById('prev').innerHTML =
-        '<div class="wgt s" style="' + style + '"><div class="hd"><span>المناسبة القادمة</span><i></i></div>' +
-        '<div class="num"><b>' + num + '</b>' + (unit ? '<small>' + unit + '</small>' : '') + '</div>' +
-        '<div class="tt">' + tt[0] + '</div><div class="dd">' + date + '</div></div>' +
-        '<div class="wgt m" style="' + style + '"><div class="hd"><span>المناسبة القادمة</span><i></i></div>' +
-        '<div class="row"><div class="cnt"><b>' + num + '</b>' + (unit ? '<span>' + unit + '</span>' : '') + '</div><div><div class="tt">' + tt[0] + '</div>' + (tt[1] ? '<div class="dd">' + tt[1] + '</div>' : '') + '<div class="dd">' + date + '</div></div></div>' +
-        (nx ? '<div class="nx">' + nx + '</div>' : '') + '</div>';
-    })();
+    fetch('hadi-widget.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (code) {
+      [['small', 'pv-s'], ['medium', 'pv-m'], ['accessoryCircular', 'pv-c'], ['accessoryRectangular', 'pv-r']].forEach(function (x) {
+        ScriptableShim.run(code, { family: x[0] }).then(function (w) { ScriptableShim.mount(document.getElementById(x[1]), w); });
+      });
+    });
 
     document.getElementById('copy').addEventListener('click', function () {
       var ok = document.getElementById('ok');
