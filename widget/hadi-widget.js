@@ -15,7 +15,7 @@ const FILES = ['js/hijri.js', 'js/calendar-data.js', 'js/events.js'];
 const TZ = 3;                 // توقيت البحرين
 const REFRESH_HOURS = 6;      // كل كم ساعة نجدد ملفات الحساب من الموقع
 const STYLE = 'night';        // 'night' كحلي ليلي، 'black' أسود بالكامل
-const LAYOUT = 'a';           // 'a' اليوم، 'b' البدر، 'c' التقويم
+const LAYOUT = 'd';           // 'd' التحية، 'a' اليوم، 'b' البدر، 'c' التقويم
 
 // ---------- الألوان ----------
 const C = { night: '#0b1620', top: '#16293a', moon: '#f1e2b4', moonDark: '#1e2d3b', rim: '#f4e6b8', ink: '#f4f1ea', muted: '#8d9caa' };
@@ -67,6 +67,9 @@ function compute(index) {
   }
   const pick = found[index], next = found[index + 1];
   if (!pick) return null;
+  const th = hj.fromJdn(today), hour = d.getUTCHours();
+  const todayInfo = { weekday: H.WEEKDAYS[H.weekday(today)], hijri: th.d + ' ' + H.HIJRI_MONTHS[th.m - 1], day: th.d,
+    greet: hour >= 4 && hour < 12 ? 'صباح الخير.' : 'مساء الخير.' };
   const n = pick.jdn - today;
   const split = (t) => { const i = t.indexOf(' — '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 3)]; };
   const g = H.jdnToGreg(pick.jdn);
@@ -80,6 +83,7 @@ function compute(index) {
     hijri: pick.h.d + ' ' + H.HIJRI_MONTHS[pick.h.m - 1],
     month: H.HIJRI_MONTHS[pick.h.m - 1],
     greg: H.WEEKDAYS[H.weekday(pick.jdn)] + ' ' + g.d + ' ' + H.GREG_MONTHS[g.m - 1],
+    today: todayInfo, night: !!pick.ev.night,
     list: found.slice(index, index + 3).map((f) => {
       const gg = H.jdnToGreg(f.jdn);
       return { title: split(f.ev.title)[0], rel: relText(f.jdn - today, f.ev.night), kind: typeKey(f.ev.type), day: f.h.d,
@@ -324,7 +328,42 @@ function mediumC(d) {
   return c.getImage();
 }
 
-const LAYOUTS = { a: { small: smallA, medium: mediumA }, b: { small: smallB, medium: mediumB }, c: { small: smallC, medium: mediumC } };
+// (د) «التحية» — مثل ويدجتات التحية: قمر الليلة، وجمل قصيرة بخط كبير
+function sentences(d) {
+  const t = d.title;
+  const occ = d.n === 0 ? 'اليوم ' + t + '.' : d.n === 1 ? (d.night ? 'الليلة ' + t + '.' : 'غداً ' + t + '.')
+    : 'باقي ' + (d.n === 2 ? 'يومان' : d.n + ' ' + d.unit) + ' على ' + t + '.';
+  return [d.today.greet, 'اليوم ' + d.today.weekday + ' ' + d.today.hijri + '.', occ];
+}
+function greetBase(c, w, h) {
+  c.setFillColor(col(C.night)); c.fillRect(R(0, 0, w, h));
+  const top = black ? '#262628' : C.top;
+  for (let i = 0; i < 18; i++) { c.setFillColor(col(top, 0.05)); c.fillRect(R(0, 0, w, h * (0.55 - i * 0.03))); }
+}
+function greetText(c, d, x0, x1, top, bottom, size, maxSize) {
+  let fs = maxSize, lines, lh;
+  for (; fs >= size; fs -= 0.5) {
+    lh = fs * 1.3;
+    lines = [];
+    sentences(d).forEach((st) => { lines = lines.concat(wrap(st, 600, fs, x1 - x0, 3)); });
+    if (ALEF(600, fs) + (lines.length - 1) * lh + DESC(fs) <= bottom - top) break;
+  }
+  blockAt(c, lines, x0, x1, centeredBase(lines, 600, fs, lh, top, bottom), 600, fs, lh, col(C.ink), 'right');
+}
+function smallD(d) {
+  const c = canvas(S, S); greetBase(c, S, S);
+  moon(c, S - P - 16, P + 16, 16, d.today.day, FLAT);
+  greetText(c, d, P, S - P, P + 40, S - P, 11.5, 14);
+  return c.getImage();
+}
+function mediumD(d) {
+  const c = canvas(MW, S); greetBase(c, MW, S);
+  moon(c, 82, S / 2, 40, d.today.day, FLAT);
+  greetText(c, d, 152, MW - 20, P + 4, S - P - 4, 13, 16.5);
+  return c.getImage();
+}
+
+const LAYOUTS = { d: { small: smallD, medium: mediumD }, a: { small: smallA, medium: mediumA }, b: { small: smallB, medium: mediumB }, c: { small: smallC, medium: mediumC } };
 
 // شاشة القفل: أبيض بدرجات شفافية (iOS يلوّنه حسب خلفية القفل)
 const LOCK = { lit: '#ffffff', dark: '#ffffff', darkAlpha: 0.22, halo: false, craters: false, rimAlpha: 0.5 };
@@ -365,7 +404,7 @@ function build(data, family) {
     return w;
   }
   w.backgroundColor = new Color(C.night);
-  const L = LAYOUTS[LAYOUT] || LAYOUTS.a;
+  const L = LAYOUTS[LAYOUT] || LAYOUTS.d;
   w.backgroundImage = family === 'small' ? L.small(data) : L.medium(data);
   return w;
 }
