@@ -153,9 +153,9 @@
     const p = entry.p || {};
     const title = typeof def.title === 'function' ? def.title(p) : def.title;
     const el = document.createElement('section');
-    el.className = 'screen';
+    el.className = 'screen' + (def.noBar ? ' nobar' : '');
     el.setAttribute('aria-label', title);
-    el.innerHTML =
+    el.innerHTML = def.noBar ? '<div class="content">' + def.render(p) + '</div>' :
       '<header class="bar' + (def.alwaysTitle ? ' always' : '') + '">' +
         '<div class="bs">' + (depth > 0 ? '<button class="navbtn" data-a="back" aria-label="رجوع">' + ic('back') + '<span>' + esc(entry.backLabel || 'رجوع') + '</span></button>' : '') + '</div>' +
         '<div class="bt">' + esc(title) + '</div>' +
@@ -164,7 +164,7 @@
       '<div class="content">' + (def.noLarge ? '' : '<div class="large"><h1>' + esc(title) + '</h1>' + (def.sub ? '<div class="sub">' + def.sub(p) + '</div>' : '') + '</div>') + def.render(p) + '</div>';
     const content = $('.content', el);
     content.addEventListener('scroll', function () { el.classList.toggle('compact', content.scrollTop > 38); }, { passive: true });
-    if (def.noLarge) el.classList.add('compact');
+    if (def.noLarge && !def.noBar) el.classList.add('compact');
     return { el: el, def: def, entry: entry };
   }
   function mount(scr) { if (scr.def.mount) scr.def.mount(scr.el, scr.entry.p || {}); }
@@ -191,7 +191,7 @@
     stage.replaceChild(scr.el, cur.el);
     cur = scr;
     $('.content', scr.el).scrollTop = y;
-    scr.el.classList.toggle('compact', y > 38 || !!scr.def.noLarge);
+    scr.el.classList.toggle('compact', !scr.def.noBar && (y > 38 || !!scr.def.noLarge));
     mount(scr);
   }
   function push(s, p, backLabel) {
@@ -377,7 +377,7 @@
   function moonSvg(d, size) {
     const p = (d - 0.5) / 29.53, k = Math.cos(2 * Math.PI * p), r = 10, rx = (k > 0 ? Math.min(k, 0.78) : Math.abs(k)) * r;
     const path = 'M0,' + (-r) + ' A' + r + ',' + r + ' 0 0 1 0,' + r + ' A' + rx.toFixed(2) + ',' + r + ' 0 0 ' + (k >= 0 ? 0 : 1) + ' 0,' + (-r) + 'Z';
-    return '<svg viewBox="-11 -11 22 22" width="' + size + '" height="' + size + '" aria-hidden="true"><circle r="10" fill="var(--fill)" stroke="var(--line)" stroke-width=".6"/><path transform="' + (p < 0.5 ? '' : 'scale(-1,1)') + '" d="' + path + '" fill="var(--eid)"/></svg>';
+    return '<svg viewBox="-11 -11 22 22" width="' + size + '" height="' + size + '" aria-hidden="true"><circle r="10" fill="var(--moon-dark)" stroke="var(--ink)" stroke-width=".7"/><path transform="' + (p < 0.5 ? '' : 'scale(-1,1)') + '" d="' + path + '" fill="var(--moon-lit)"/><circle r="10" fill="none" stroke="var(--ink)" stroke-width=".7"/></svg>';
   }
   function moonLabel(d, len) {
     if (d === len) return 'آخر يوم في الشهر';
@@ -391,79 +391,92 @@
   const ringSvg = function (id) { return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--fill)" stroke-width="5"/><circle id="' + id + '" cx="20" cy="20" r="16" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="100.5"/></svg>'; };
   const shortRel = function (sec) { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h || m ? 'بعد ' + (h ? ar(h) + ' س ' : '') + ar(m) + ' د' : 'الآن'; };
 
+  // الورقة: اليوم المعروض = اليوم + leafOff (تُقطع الورقة بالسحب)
+  let leafOff = 0, leafBusy = false;
+  function turnLeaf(dir) {
+    const leaf = $('#leaf'); if (!leaf || leafBusy) return;
+    leafBusy = true; vib(8);
+    leaf.style.transform = ''; leaf.classList.add(dir > 0 ? 'tear-next' : 'tear-prev');
+    setTimeout(function () {
+      leafOff += dir; leafBusy = false; refresh();
+      const l = $('#leaf'); if (l) l.classList.add('enter');
+    }, 300);
+  }
+  function footLines(j, h, len, wd) {
+    const out = [];
+    const c = { wd: wd, m: h.m, d: h.d, titles: E.on(h.m, h.d, len, h.y).map(function (e) { return e.title; }) };
+    DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); }).slice(0, 2).forEach(function (x) {
+      out.push('<button class="fl" data-a="dua" data-id="' + x.id + '"><span>' + (x.kind === 'ziyara' ? 'زيارة' : 'دعاء') + '</span><b>' + x.title + '</b></button>');
+    });
+    if (isSalih(h)) out.push('<div class="fl"><span>الحوزة</span><b>يوم صالح</b></div>');
+    if ((h.d === 13 || h.d === 14 || h.d === 15) && h.m !== 9 && h.m !== 12) out.push('<div class="fl"><span>صيام</span><b>من الأيام البيض</b></div>');
+    if (h.m === 1 && h.d <= 10) out.push('<div class="fl"><span>عزاء</span><b>عشرة محرم</b></div>');
+    return out.length ? '<div class="lf-foot">' + out.join('') + '</div>' : '';
+  }
   SCREENS.today = {
-    title: function () { return fmtH(hj.fromJdn(now().jdn), false); },
-    sub: function () { const t = now(); return H.WEEKDAYS[H.weekday(t.jdn)] + '، ' + fmtG(t.jdn) + ' · ' + ar(hj.fromJdn(t.jdn).y) + 'هـ'; },
+    title: 'اليوم', noBar: true,
     render: function () {
-      const t = now(), h = hj.fromJdn(t.jdn), wd = H.weekday(t.jdn), len = hj.monthLength(h.y, h.m);
-      const ups = upcoming(t.jdn, 400, 3);
-      let html = '<div class="wg">';
-
-      // المناسبة القادمة
+      const t = now(), j = t.jdn + leafOff, h = hj.fromJdn(j), wd = H.weekday(j), len = hj.monthLength(h.y, h.m);
+      const evs = E.on(h.m, h.d, len, h.y);
+      let html = '<div class="today"><header class="binding"><b>تقويم الهادي</b><span>' + esc(st.name) + (st.source === 'hawza' ? ' · حوزة الهدى' : '') + '</span></header>';
+      html += '<div class="pad"><article class="leaf" id="leaf" aria-label="' + H.WEEKDAYS[wd] + ' ' + fmtH(h) + '">' +
+        '<div class="lf-top"><span class="wd">' + H.WEEKDAYS[wd] + '</span><span class="gd">' + fmtG(j) + '</span></div>' +
+        '<div class="lf-day' + (wd === 5 ? ' fri' : '') + '"><span class="moon">' + moonSvg(h.d, 30) + '</span><span class="num">' + ar(h.d) + '</span><span class="mlab">' + moonLabel(h.d, len) + '</span></div>' +
+        '<div class="lf-month"><b>' + H.HIJRI_MONTHS[h.m - 1] + '</b><span>' + ar(h.y) + ' هـ</span></div>';
+      if (evs.length) {
+        html += '<div class="lf-occ">' + evs.map(function (ev) {
+          const tt = splitTitle(ev.title);
+          return '<button class="o ' + typeClass(ev.type) + '" data-a="occAt" data-j="' + j + '" data-title="' + esc(ev.title) + '">' + esc(tt[0]) + (tt[1] ? '<span class="n">' + esc(tt[1]) + '</span>' : '') + '</button>';
+        }).join('') + '</div>';
+      }
+      const nx = upcoming(j + 1, 400, 1)[0];
+      if (nx) {
+        html += '<button class="lf-next ' + typeClass(nx.ev.type) + '" data-a="occAt" data-j="' + nx.jdn + '" data-title="' + esc(nx.ev.title) + '">' +
+          '<span class="r">' + daysRel(nx.jdn - j) + '</span><span class="x">' + esc(splitTitle(nx.ev.title)[0]) + '</span></button>';
+      }
+      const tm = dayTimes(j);
+      html += '<div class="ptab" id="ptab" role="table" aria-label="مواقيت الصلاة">' + PRAYERS.map(function (p) {
+        return '<button class="pc" data-a="prayers" data-k="' + p.k + '" role="cell"><span>' + SHORT[p.k] + '</span><b>' + clockShort(tm[p.k]) + '</b></button>';
+      }).join('') + '</div>' +
+        '<div class="lf-pnote"><span id="pnx">' + (leafOff ? 'مواقيت ' + H.WEEKDAYS[wd] : '') + '</span><span>' + (st.source === 'hawza' ? 'على تقويم الحوزة' : 'حساب جعفري') + '</span></div>' +
+        footLines(j, h, len, wd) + '</article></div>';
+      html += '<nav class="turn" aria-label="التنقل بين الأيام"><button class="p" data-a="leafPrev">→ السابق</button>' +
+        (leafOff ? '<button class="back" data-a="leafToday">العودة لليوم</button>' : '<span class="h">اسحب الورقة</span>') +
+        '<button class="n" data-a="leafNext">التالي ←</button></nav>';
+      const ups = upcoming(t.jdn, 400, 5);
       if (ups.length) {
-        const f = ups[0], n = f.jdn - t.jdn, tt = splitTitle(f.ev.title);
-        const big = n === 0 ? 'اليوم' : n === 1 ? (f.ev.night ? 'الليلة' : 'غداً') : n === 2 ? 'يومين' : ar(n) + '<small>' + (n <= 10 ? ' أيام' : ' يوماً') + '</small>';
-        html += '<button class="w full tint ' + typeClass(f.ev.type) + '" data-a="occ0" aria-label="المناسبة القادمة: ' + esc(f.ev.title) + '">' +
-          '<span class="k"><span class="dot ' + typeClass(f.ev.type) + '"></span>المناسبة القادمة</span>' +
-          '<span class="occrow"><span class="tx"><span class="t lg">' + esc(tt[0]) + '</span><span class="m">' + (tt[1] ? esc(tt[1]) + ' · ' : '') + fmtG(f.jdn, true, false) + '</span></span><span class="cntw">' + big + '</span></span></button>';
-      }
-      // الصلاة القادمة (حلقة)
-      html += '<button class="w" data-a="prayers" aria-label="مواقيت الصلاة"><span class="k" id="wpName"></span><span class="ring">' + ringSvg('wpRing') + '<b id="wpTime"></b></span><span class="m c" id="wpRel"></span></button>';
-      // القمر
-      html += '<button class="w" data-a="goCal" aria-label="التقويم"><span class="k">القمر</span><span class="moonw">' + moonSvg(h.d, 56) + '</span><span class="t c">' + moonLabel(h.d, len) + '</span><span class="m c">اليوم ' + ar(h.d) + ' من ' + ar(len) + '</span></button>';
-      // مواقيت اليوم
-      const tm = dayTimes(t.jdn);
-      html += '<button class="w full" data-a="prayers" aria-label="مواقيت اليوم"><span class="k">مواقيت اليوم · ' + esc(st.name) + '</span><span class="strip" id="strip">' + PRAYERS.map(function (p) {
-        return '<span class="pi" data-k="' + p.k + '"><span>' + SHORT[p.k] + '</span><b>' + clockShort(tm[p.k]) + '</b></span>';
-      }).join('') + '</span></button>';
-      // الدعاء المقترح
-      const c = { wd: wd, m: h.m, d: h.d, titles: E.on(h.m, h.d, len, h.y).map(function (e) { return e.title; }) };
-      const sug = DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); });
-      if (sug.length) {
-        const x = sug[0];
-        html += '<button class="w tint info" data-a="dua" data-id="' + x.id + '"><span class="k">' + (wd === 4 && x.id === 'dua_8' ? 'الليلة' : 'لليوم') + '</span><span class="ic">' + ic(x.kind === 'ziyara' ? 'star' : 'book') + '</span><span class="t bot">' + x.title + '</span><span class="m">' + (sug.length > 1 ? 'و' + ar(sug.length - 1) + ' غيره' : (x.when || '')) + '</span></button>';
-      } else {
-        html += '<button class="w tint info" data-a="goDuas"><span class="k">الأدعية</span><span class="ic">' + ic('book') + '</span><span class="t bot">الأدعية والزيارات</span><span class="m">' + ar(DUAS.length) + ' نصاً</span></button>';
-      }
-      // المسبحة
-      html += '<button class="w" data-a="tasbih" aria-label="المسبحة"><span class="k">المسبحة</span><span class="ring">' + ringSvg('wtRing') + '<b id="wtNum"></b></span><span class="m c" id="wtSub"></span></button>';
-      // تنبيهات اليوم
-      const notes = [];
-      if (isSalih(h)) notes.push('يوم صالح حسب تقويم الحوزة');
-      if ((h.d === 13 || h.d === 14 || h.d === 15) && h.m !== 9 && h.m !== 12) notes.push('من الأيام البيض: يُستحب صيامها');
-      if (h.m === 1 && h.d <= 10) notes.push('عشرة محرم: أيام عزاء الإمام الحسين (ع)');
-      if (notes.length) html += '<div class="w full note-w">' + notes.map(function (x) { return '<span class="nl">' + ic('check') + x + '</span>'; }).join('') + '</div>';
-      // بعدها
-      const rest = ups.slice(1, 3);
-      if (rest.length) {
-        html += '<div class="w full list-w"><span class="k sp"><span>بعدها</span><button class="link" data-a="allOcc">الكل</button></span>' + rest.map(function (i) {
+        html += '<div class="sec-h">القادم<button class="link" data-a="allOcc">كل المناسبات</button></div><div class="group">' + ups.map(function (i) {
           const tt = splitTitle(i.ev.title);
-          return '<button class="lrow" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dot ' + typeClass(i.ev.type) + '"></span><span class="tx"><span class="t">' + esc(tt[0]) + '</span><span class="m">' + fmtH(i.h, false) + ' · ' + fmtG(i.jdn, true, false) + '</span></span><span class="m">' + daysRel(i.jdn - t.jdn) + '</span></button>';
+          return '<button class="row drow ' + typeClass(i.ev.type) + '" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dd"><b>' + ar(i.h.d) + '</b><span>' + H.HIJRI_MONTHS[i.h.m - 1] + '</span></span>' +
+            '<span class="tx"><span class="t">' + esc(tt[0]) + '</span><span class="s">' + fmtG(i.jdn, true, false) + '</span></span><span class="v">' + daysRel(i.jdn - t.jdn) + '</span></button>';
         }).join('') + '</div>';
       }
       return html + '</div>';
     },
     mount: function (el) {
       const upd = function () {
-        const np = nextPrayer(), n = $('#wpName', el); if (!n) return;
-        n.textContent = np.nx.n;
-        $('#wpTime', el).textContent = clockShort(np.nx.at / 3600);
-        $('#wpRel', el).textContent = shortRel(np.nx.at - np.t.sec);
-        const prevAt = np.cur >= 0 ? np.list[np.cur].at : dayTimes(np.t.jdn - 1).midnight * 3600 - 86400;
-        const frac = Math.max(0, Math.min(1, (np.t.sec - prevAt) / Math.max(1, np.nx.at - prevAt)));
-        $('#wpRing', el).setAttribute('stroke-dashoffset', (100.5 * (1 - frac)).toFixed(1));
-        $$('#strip .pi', el).forEach(function (x, i) { x.className = 'pi' + (i === np.ni ? ' next' : i <= np.cur ? ' pass' : ''); });
-        const T = lo.tasbih;
-        if (T.mode === 'free') { $('#wtNum', el).textContent = ar(T.free); $('#wtSub', el).textContent = 'عدّاد حر'; $('#wtRing', el).setAttribute('stroke-dashoffset', (100.5 * (1 - (T.target ? (T.free % T.target) / T.target : 0))).toFixed(1)); }
-        else {
-          const zs = zahraState(T.z);
-          $('#wtNum', el).textContent = ar(T.z);
-          $('#wtSub', el).textContent = zs.i === 3 ? 'تقبّل الله' : ZAHRA[zs.i].t + ' · ' + ar(zs.c) + ' من ' + ar(ZAHRA[zs.i].n);
-          $('#wtRing', el).setAttribute('stroke-dashoffset', (100.5 * (1 - T.z / 100)).toFixed(1));
-        }
+        if (leafOff) return;
+        const np = nextPrayer(), cells = $$('#ptab .pc', el); if (!cells.length) return;
+        cells.forEach(function (x, i) { x.className = 'pc' + (i === np.ni ? ' next' : i <= np.cur ? ' pass' : ''); });
+        const n = $('#pnx', el); if (n) n.innerHTML = '<b>' + np.nx.n + '</b> ' + relText(np.nx.at - np.t.sec);
       };
       upd();
       this._t = setInterval(upd, 1000);
+      // سحب الورقة: لليمين التالي (مثل تقليب صفحات كتاب عربي)، ولليسار السابق
+      const leaf = $('#leaf', el); if (!leaf) return;
+      let x0 = null, y0 = 0, dx = 0, on = false;
+      leaf.addEventListener('touchstart', function (e) { if (leafBusy) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; }, { passive: true });
+      leaf.addEventListener('touchmove', function (e) {
+        if (x0 === null) return;
+        dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+        if (!on) { if (Math.abs(dy) > Math.abs(dx) || Math.abs(dx) < 8) { if (Math.abs(dy) > 10) x0 = null; return; } on = true; }
+        leaf.style.transform = 'translateX(' + dx * 0.55 + 'px) rotate(' + (dx / 45).toFixed(2) + 'deg)';
+      }, { passive: true });
+      leaf.addEventListener('touchend', function () {
+        if (x0 === null) return; x0 = null;
+        if (on && Math.abs(dx) > 70) turnLeaf(dx > 0 ? 1 : -1);
+        else { leaf.style.transition = 'transform .25s var(--ease)'; leaf.style.transform = ''; setTimeout(function () { leaf.style.transition = ''; }, 260); }
+      });
     },
     unmount: function () { clearInterval(this._t); }
   };
@@ -476,15 +489,15 @@
     grief: function (ev) { return ev.type === 'grief'; },
     other: function (ev) { return ev.type === 'eid' || ev.type === 'ibadah' || ev.type === 'month' || ev.type === 'history'; }
   };
+  // الشهر جدولاً مسطّراً مثل تقويم الحوزة: اليوم، الأسبوع والميلادي، والمناسبات بلونها
   function gridHtml(y, m) {
-    const t = now();
-    const start = hj.monthStart(y, m), len = hj.monthLength(y, m), lead = (H.weekday(start) + 1) % 7;
-    let g = ['سبت', 'أحد', 'اثن', 'ثلا', 'أرب', 'خمس', 'جمع'].map(function (n) { return '<div class="wd">' + n + '</div>'; }).join('');
-    for (let i = 0; i < lead; i++) g += '<div class="cell void"></div>';
+    const t = now(), start = hj.monthStart(y, m), len = hj.monthLength(y, m);
+    let g = '';
     for (let d = 1; d <= len; d++) {
-      const j = start + d - 1, evs = E.on(m, d, len, y), wd = H.weekday(j);
-      g += '<button class="cell ' + (evs.length ? typeClass(evs[0].type) : '') + (wd === 5 ? ' fri' : '') + (j === t.jdn ? ' today' : '') + '" data-a="day" data-j="' + j + '" aria-label="' + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + (evs.length ? '، ' + esc(evs[0].title) : '') + '">' +
-        '<span class="nn">' + ar(d) + '</span><span class="gg">' + ar(H.jdnToGreg(j).d) + '</span>' + (evs.length ? '<i class="ev"></i>' : '') + '</button>';
+      const j = start + d - 1, evs = E.on(m, d, len, y), wd = H.weekday(j), gg = H.jdnToGreg(j);
+      g += '<button class="dayr' + (wd === 5 ? ' fri' : '') + (j === t.jdn ? ' today' : j < t.jdn ? ' past' : '') + '" data-a="day" data-j="' + j + '" aria-label="' + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + (evs.length ? '، ' + esc(evs[0].title) : '') + '">' +
+        '<span class="hd">' + ar(d) + '</span><span class="wg2"><b>' + H.WEEKDAYS[wd] + '</b><span>' + ar(gg.d) + ' ' + H.GREG_MONTHS[gg.m - 1] + '</span></span>' +
+        '<span class="evs">' + evs.map(function (ev) { return '<span class="ev ' + typeClass(ev.type) + '" style="display:block">' + esc(splitTitle(ev.title)[0]) + '</span>'; }).join('') + (isSalih({ y: y, m: m, d: d }) ? '<span class="sal">يوم صالح</span>' : '') + '</span></button>';
     }
     return g;
   }
@@ -493,17 +506,6 @@
     const g1 = H.jdnToGreg(start), g2 = H.jdnToGreg(start + len - 1);
     const gt = g1.m === g2.m ? H.GREG_MONTHS[g1.m - 1] + ' ' + ar(g1.y) : H.GREG_MONTHS[g1.m - 1] + (g1.y !== g2.y ? ' ' + ar(g1.y) : '') + ' – ' + H.GREG_MONTHS[g2.m - 1] + ' ' + ar(g2.y);
     return H.HIJRI_MONTHS[m - 1] + ' ' + ar(y) + '<small>' + gt + ' · ' + ar(len) + ' يوماً</small>';
-  }
-  function monthTiles(y, m) {
-    const start = hj.monthStart(y, m), len = hj.monthLength(y, m), t = now();
-    let out = '';
-    for (let d = 1; d <= len; d++) {
-      E.on(m, d, len, y).forEach(function (ev) {
-        const j = start + d - 1, tt = splitTitle(ev.title);
-        out += '<button class="w tint ' + typeClass(ev.type) + '" data-a="occAt" data-j="' + j + '" data-title="' + esc(ev.title) + '"><span class="k"><span class="dot ' + typeClass(ev.type) + '"></span>' + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + '</span><span class="t bot">' + esc(tt[0]) + '</span><span class="m">' + (tt[1] ? esc(tt[1]) : fmtG(j, true, false)) + (j >= t.jdn ? ' · ' + daysRel(j - t.jdn) : '') + '</span></button>';
-      });
-    }
-    return out;
   }
   function monthEvents(y, m) {
     const start = hj.monthStart(y, m), len = hj.monthLength(y, m), t = now();
@@ -525,14 +527,12 @@
       let html = '<div class="seg" role="group" aria-label="العرض"><button data-a="calMode" data-v="month" aria-pressed="' + (calMode === 'month') + '">الشهر</button><button data-a="calMode" data-v="occ" aria-pressed="' + (calMode === 'occ') + '">المناسبات</button></div>';
       if (calMode === 'month') {
         const y = calYM.y, m = calYM.m;
-        html += '<div class="wg"><div class="w full calw"><div class="mhead"><button class="navbtn" data-a="mPrev" aria-label="الشهر السابق">' + ic('prev') + '</button><div class="n" id="mTitle">' + monthHead(y, m) + '</div><button class="navbtn" data-a="mNext" aria-label="الشهر التالي">' + ic('next') + '</button></div>' +
-          '<div class="gwrap" id="gwrap"><div class="grid" id="grid">' + gridHtml(y, m) + '</div></div></div></div>' +
-          '<div class="hint-swipe">اسحب يميناً ويساراً للتنقل بين الشهور</div>';
+        html += '<div class="mhead"><button class="navbtn" data-a="mPrev" aria-label="الشهر السابق">' + ic('prev') + '</button><div class="n" id="mTitle">' + monthHead(y, m) + '</div><button class="navbtn" data-a="mNext" aria-label="الشهر التالي">' + ic('next') + '</button></div>' +
+          '<div class="gwrap" id="gwrap"><div class="grid" id="grid">' + gridHtml(y, m) + '</div></div>' +
+          '<div class="hint-swipe">اسحب يميناً للشهر التالي ويساراً للسابق</div>';
         if (st.source === 'hawza' && CD.HAWZA[y + '-' + m] == null && st.overrides[y + '-' + m] == null) {
-          html += '<p class="note">بداية هذا الشهر تقديرية حتى تُعلن الرؤية، ويتحدث تلقائياً عند نزول تقويم الحوزة.</p>';
+          html += '<p class="note warnline">بداية هذا الشهر تقديرية حتى تُعلن الرؤية، ويتحدث تلقائياً عند نزول تقويم الحوزة.</p>';
         }
-        const tiles = monthTiles(y, m);
-        html += tiles ? '<div class="wg" id="mEvents">' + tiles + '</div>' : '<p class="note">لا مناسبات في هذا الشهر.</p>';
       } else {
         const t = now();
         const items = upcoming(t.jdn, 370, 150, FILTERS[occFilter]);
@@ -544,7 +544,7 @@
           const key = i.h.y + '-' + i.h.m;
           if (key !== last) { if (open) html += '</div>'; html += '<div class="sec-h">' + H.HIJRI_MONTHS[i.h.m - 1] + ' ' + ar(i.h.y) + '</div><div class="group">'; last = key; open = true; }
           const tt = splitTitle(i.ev.title);
-          html += '<button class="row" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dot ' + typeClass(i.ev.type) + '"></span><div class="tx"><div class="t">' + esc(tt[0]) + '</div><div class="s">' + (tt[1] ? esc(tt[1]) + ' · ' : '') + fmtH(i.h, false) + ' · ' + fmtG(i.jdn, true, H.jdnToGreg(i.jdn).y !== H.jdnToGreg(t.jdn).y) + '</div></div><div class="v">' + daysRel(i.jdn - t.jdn) + '</div></button>';
+          html += '<button class="row drow ' + typeClass(i.ev.type) + '" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dd"><b>' + ar(i.h.d) + '</b><span>' + H.WEEKDAYS[H.weekday(i.jdn)] + '</span></span><span class="tx"><span class="t">' + esc(tt[0]) + '</span><span class="s">' + (tt[1] ? esc(tt[1]) + ' · ' : '') + fmtG(i.jdn, false, H.jdnToGreg(i.jdn).y !== H.jdnToGreg(t.jdn).y) + '</span></span><span class="v">' + daysRel(i.jdn - t.jdn) + '</span></button>';
         });
         if (open) html += '</div>';
         if (!items.length) html += '<div class="empty">لا توجد مناسبات</div>';
@@ -553,6 +553,8 @@
     },
     mount: function (el) {
       const wrap = $('#gwrap', el); if (!wrap) return;
+      const td = $('.dayr.today', el), c = $('.content', el);
+      if (td && c && c.scrollTop === 0) c.scrollTop = Math.max(0, td.offsetTop - c.clientHeight / 2);
       let x0 = null, y0 = 0;
       wrap.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
       wrap.addEventListener('touchmove', function (e) {
@@ -603,7 +605,7 @@
   /* ---------- الأدعية ---------- */
   const duaCache = {};
   function duaRow(x) {
-    return '<button class="row" data-a="dua" data-id="' + x.id + '"><span class="ic' + (x.src ? '' : ' soft') + '">' + ic('book') + '</span><div class="tx"><div class="t">' + x.title + '</div><div class="s">' + x.when + '</div></div>' + (x.src ? '' : '<span class="badge">قريباً</span>') + ic('fwd', 'chev') + '</button>';
+    return '<button class="row" data-a="dua" data-id="' + x.id + '"><div class="tx"><div class="t">' + x.title + '</div><div class="s">' + x.when + '</div></div>' + (x.src ? '' : '<span class="badge">قريباً</span>') + ic('fwd', 'chev') + '</button>';
   }
   SCREENS.duas = {
     title: 'الأدعية والزيارات',
@@ -614,7 +616,7 @@
       if (sug.length) html += '<div class="sec-h">مقترح لليوم</div><div class="group">' + sug.map(duaRow).join('') + '</div>';
       html += '<div class="sec-h">الأدعية</div><div class="group">' + DUAS.filter(function (x) { return x.kind === 'dua'; }).map(duaRow).join('') + '</div>';
       html += '<div class="sec-h">الزيارات</div><div class="group">' + DUAS.filter(function (x) { return x.kind === 'ziyara'; }).map(duaRow).join('') + '</div>';
-      html += '<div class="sec-h">التسبيح</div><div class="group"><button class="row" data-a="tasbih"><span class="ic">' + ic('beads') + '</span><div class="tx"><div class="t">تسبيح الزهراء (ع)</div><div class="s">٣٤ تكبيرة، ٣٣ تحميدة، ٣٣ تسبيحة</div></div>' + ic('fwd', 'chev') + '</button></div>';
+      html += '<div class="sec-h">التسبيح</div><div class="group"><button class="row" data-a="tasbih"><div class="tx"><div class="t">تسبيح الزهراء (ع)</div><div class="s">٣٤ تكبيرة، ٣٣ تحميدة، ٣٣ تسبيحة</div></div>' + ic('fwd', 'chev') + '</button></div>';
       return html.replace('٣٤ تكبيرة، ٣٣ تحميدة، ٣٣ تسبيحة', ar(34) + ' تكبيرة، ' + ar(33) + ' تحميدة، ' + ar(33) + ' تسبيحة');
     }
   };
@@ -654,12 +656,12 @@
   SCREENS.more = {
     title: 'المزيد',
     render: function () {
-      const row = function (a, i, t, s) { return '<button class="row" data-a="' + a + '"><span class="ic">' + ic(i) + '</span><div class="tx"><div class="t">' + t + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>' + ic('fwd', 'chev') + '</button>'; };
+      const row = function (a, i, t, s) { return '<button class="row" data-a="' + a + '"><div class="tx"><div class="t">' + t + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>' + ic('fwd', 'chev') + '</button>'; };
       return '<div class="sec-h">الأدوات</div><div class="group">' +
         row('qibla', 'compass', 'القبلة', 'اتجاه القبلة من موقعك') +
         row('tasbih', 'beads', 'المسبحة', 'تسبيح الزهراء (ع) وعدّاد حر') +
         row('notify', 'bell', 'التنبيهات', 'الأذان والمناسبات') +
-        '<a class="row" href="widget/" style="text-decoration:none;color:inherit"><span class="ic">' + ic('today') + '</span><div class="tx"><div class="t">ويدجت الآيفون</div><div class="s">المناسبة القادمة على الشاشة الرئيسية</div></div>' + ic('fwd', 'chev') + '</a>' +
+        '<a class="row" href="widget/"><div class="tx"><div class="t">ويدجت الآيفون</div><div class="s">المناسبة القادمة على الشاشة الرئيسية</div></div>' + ic('fwd', 'chev') + '</a>' +
         '</div><div class="sec-h">التطبيق</div><div class="group">' +
         row('settings', 'gear', 'الإعدادات', 'المرجع، المدينة، الأرقام، المواقيت') +
         row('about', 'info', 'عن التطبيق', '') + '</div>';
@@ -682,10 +684,10 @@
     const lab = function (a, t) { const rad = (a - 90) * Math.PI / 180; return '<text x="' + (150 + Math.cos(rad) * 110).toFixed(1) + '" y="' + (150 + Math.sin(rad) * 110 + 6).toFixed(1) + '" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor" fill-opacity="' + (a === 0 ? '1' : '.55') + '">' + t + '</text>'; };
     const rad = (bearing - 90) * Math.PI / 180, kx = 150 + Math.cos(rad) * 82, ky = 150 + Math.sin(rad) * 82;
     return '<svg viewBox="0 0 300 300" aria-hidden="true"><g class="rose" id="rose">' +
-      '<circle cx="150" cy="150" r="146" fill="var(--surface)"/>' + ticks + lab(0, 'ش') + lab(90, 'شر') + lab(180, 'ج') + lab(270, 'غ') +
-      '<line x1="150" y1="150" x2="' + kx.toFixed(1) + '" y2="' + ky.toFixed(1) + '" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>' +
-      '<rect x="' + (kx - 13).toFixed(1) + '" y="' + (ky - 13).toFixed(1) + '" width="26" height="26" rx="4" fill="#15181b" stroke="var(--eid)" stroke-width="3" transform="rotate(' + bearing.toFixed(1) + ' ' + kx.toFixed(1) + ' ' + ky.toFixed(1) + ')"/>' +
-      '<circle cx="150" cy="150" r="9" fill="var(--accent)"/></g>' +
+      '<circle cx="150" cy="150" r="146" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>' + ticks + lab(0, 'ش') + lab(90, 'شر') + lab(180, 'ج') + lab(270, 'غ') +
+      '<line x1="150" y1="150" x2="' + kx.toFixed(1) + '" y2="' + ky.toFixed(1) + '" stroke="var(--spot)" stroke-width="4"/>' +
+      '<rect x="' + (kx - 13).toFixed(1) + '" y="' + (ky - 13).toFixed(1) + '" width="26" height="26" rx="4" fill="#141414" stroke="var(--spot)" stroke-width="3" transform="rotate(' + bearing.toFixed(1) + ' ' + kx.toFixed(1) + ' ' + ky.toFixed(1) + ')"/>' +
+      '<circle cx="150" cy="150" r="6" fill="var(--ink)"/></g>' +
       '<path d="M150 2 l9 16 h-18z" fill="var(--ink)"/></svg>';
   }
   SCREENS.qibla = {
@@ -910,7 +912,7 @@
       html += '<div class="sec-h">المناسبات</div><div class="group plain">' + sw('nOcc', '', 'تذكير بالمناسبات', N.occ) + '</div>';
       if (N.occ) {
         const custom = N.leads.filter(function (m) { return !PRESET_LEADS.some(function (x) { return x[0] === m; }); });
-        html += '<div class="chips" style="flex-wrap:wrap">' +
+        html += '<div class="chips wrap">' +
           PRESET_LEADS.map(function (x) { return '<button class="chip" data-a="nLead" data-v="' + x[0] + '" aria-pressed="' + (N.leads.indexOf(x[0]) >= 0) + '">' + x[1] + '</button>'; }).join('') +
           custom.map(function (m) { return '<button class="chip" data-a="nLead" data-v="' + m + '" aria-pressed="true">' + leadLabel(m) + ' ✕</button>'; }).join('') + '</div>' +
           '<div class="group plain" style="margin-top:12px"><div class="row"><div class="tx"><div class="t">تذكير مخصص: قبلها بـ</div></div>' +
@@ -968,12 +970,16 @@
     switch (a) {
       case 'tab': {
         const k = el.dataset.t;
-        if (k === tab) { if (stacks[k].length > 1) { stacks[k] = [stacks[k][0]]; showTab(k, true); } else { const c = $('.content', cur.el); c.scrollTo({ top: 0, behavior: 'smooth' }); } }
+        if (k === tab && k === 'today' && leafOff) { leafOff = 0; refresh(); }
+        else if (k === tab) { if (stacks[k].length > 1) { stacks[k] = [stacks[k][0]]; showTab(k, true); } else { const c = $('.content', cur.el); c.scrollTo({ top: 0, behavior: 'smooth' }); } }
         else showTab(k, true);
         vib(5);
         break;
       }
       case 'back': pop(); break;
+      case 'leafNext': turnLeaf(1); break;
+      case 'leafPrev': turnLeaf(-1); break;
+      case 'leafToday': leafOff = 0; refresh(); break;
       case 'closeSheet': closeSheet(); break;
       case 'occ0': { const u = upcoming(now().jdn, 400, 1)[0]; if (u) occSheet(u); break; }
       case 'occAt': {
@@ -1052,7 +1058,7 @@
   }
 
   /* ---------- التشغيل ---------- */
-  $('.tabbar').innerHTML = TABS.map(function (t) { return '<button data-a="tab" data-t="' + t.k + '" aria-label="' + t.n + '">' + ic(t.i) + '<span>' + t.n + '</span></button>'; }).join('');
+  $('.tabbar').innerHTML = TABS.map(function (t) { return '<button data-a="tab" data-t="' + t.k + '">' + t.n + '</button>'; }).join('');
   showTab('today', false);
   // تجديد عند تغيّر اليوم أو العودة للتطبيق
   let lastDay = now().jdn;
