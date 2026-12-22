@@ -1,42 +1,37 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>الهادي، معاينة</title><meta name="robots" content="noindex"><meta name="theme-color" content="#070b1f">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<style>
-@font-face{font-family:Rx;src:url(../fonts/readex-pro-arabic-wght-normal.woff2);font-weight:160 700;unicode-range:U+0600-06FF,U+200C-200F}
-@font-face{font-family:Rx;src:url(../fonts/readex-pro-latin-wght-normal.woff2);font-weight:160 700;unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#070b1f;overflow:hidden;overscroll-behavior:none}
-body{font-family:Rx,system-ui,sans-serif;font-weight:300;color:#fff;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;touch-action:none;font-variant-numeric:tabular-nums;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-#w{position:fixed;inset:0;width:100%;height:100%;display:block}
-.sc{position:fixed;inset:0;visibility:hidden;will-change:opacity,transform}.sc>*{position:absolute;left:28px;right:28px}
-.sh{text-shadow:0 1px 14px rgba(8,10,40,.34)}
-.date{top:calc(var(--top) + 3.600vh)}.date b{display:block;font-weight:250;font-size:clamp(46px,15vw,62px);line-height:1.16}.date b.s{font-size:clamp(27px,8vw,34px);line-height:1.5}.date span{display:block;margin-top:6px;font-size:16px;opacity:.85}
-.occ{bottom:calc(33.500vh + 9.500vh)}.occ i{font-style:normal;font-weight:400;font-size:17px;display:block;margin-bottom:2px}.occ b{display:block;font-weight:500;font-size:clamp(27px,7.900vw,33px);line-height:1.4;text-wrap:balance}
-.dial{left:0!important;right:0!important;top:67vh;bottom:calc(var(--bot) + 92px);touch-action:none;cursor:grab}
-.cd{position:absolute;top:1.400vh;left:0;right:0;text-align:center;font-weight:400;font-size:17px;line-height:1.5}
-.dial svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}.dial text{fill:#fff;text-anchor:middle;font-family:Rx}
-.nav{position:fixed;left:28px;right:28px;bottom:max(calc(var(--bot) - 8px),16px);height:62px;border-radius:32px;padding:0 6px;display:grid;grid-template-columns:repeat(4,1fr);place-items:center;background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(26px) saturate(170%) brightness(1.050);backdrop-filter:blur(26px) saturate(170%) brightness(1.050);box-shadow:inset 0 .8px 0 rgba(255,255,255,.42),inset 0 0 0 .6px rgba(255,255,255,.17),0 12px 34px rgba(4,8,30,.25)}
-.nav button{position:relative;width:100%;height:50px;display:grid;place-items:center;border-radius:25px;z-index:1}.nav em{position:absolute;top:6px;height:50px;border-radius:25px;background:rgba(255,255,255,.20);box-shadow:inset 0 .8px 0 rgba(255,255,255,.35)}
-svg.i{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
-.mt{top:54.500vh;text-align:center}.mt b{display:block;font-weight:250;font-size:clamp(42px,13vw,56px);line-height:1.25}.mt span{display:block;font-size:16px;opacity:.8}.mt p{margin-top:1.600vh;font-size:clamp(20px,5.800vw,24px);font-weight:500;line-height:1.45;min-height:2.900em;text-wrap:balance}.mt p small{display:block;font-size:15px;font-weight:300;opacity:.85}
-.rule{left:0!important;right:0!important;bottom:calc(var(--bot) + 92px);height:52px}
-.ct{top:62vh;text-align:center}.ct b{display:block;font-weight:250;font-size:clamp(58px,19vw,84px);line-height:1.15}.ct p{font-size:clamp(26px,8vw,33px);font-weight:500;line-height:1.4}.ct span{font-size:15px;opacity:.75}
-.qt{top:calc(var(--top) + 9vh);text-align:center}.qt b{display:block;font-weight:500;font-size:clamp(27px,8.200vw,34px);line-height:1.4}.qt span{font-size:16px;opacity:.85}
-.qb{bottom:calc(var(--bot) + 112px);height:54px;border-radius:27px;background:rgba(255,255,255,.94);color:#1b2150;font-weight:500;font-size:17px}
-#hz{left:0!important;right:0!important;top:0;bottom:0;pointer-events:none}#hz span{position:absolute;font-size:15px;font-weight:400;transform:translate(-50%,0);left:0;top:0;white-space:nowrap}
-</style></head><body>
-<canvas id="w"></canvas>
-<section class="sc" data-s="home"><div class="date sh" id="date"></div><div class="occ sh" id="occ"></div><div class="dial" id="dial" role="slider" aria-label="حرّك الوقت"><div class="cd sh" id="cd"></div><svg id="arc"></svg></div></section>
-<section class="sc" data-s="month" id="month"><div class="mt sh" id="mt"></div><canvas class="rule" id="rule"></canvas></section>
-<section class="sc" data-s="tasbih" id="tas"><div class="ct sh" id="ct"></div></section>
-<section class="sc" data-s="qibla" id="qib"><div class="qt sh" id="qt"></div><div id="hz"></div><button class="qb" id="qb">تشغيل البوصلة</button></section>
-<nav class="nav" id="nav"><em id="pill"></em>
-<button data-g="home" aria-label="اليوم"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.200"/><path d="M12 3v1.600M12 19.400V21M3 12h1.600M19.400 12H21M5.600 5.600l1.200 1.200M17.200 17.200l1.200 1.200M5.600 18.400l1.200-1.200M17.200 6.800l1.200-1.200"/></svg></button>
-<button data-g="month" aria-label="الشهر"><svg class="i" viewBox="0 0 24 24"><path d="M19.500 14.200A8 8 0 1 1 9.800 4.500a6.400 6.400 0 0 0 9.700 9.700z"/></svg></button>
-<button data-g="tasbih" aria-label="المسبحة"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="4.600" r="1.900"/><circle cx="6.200" cy="8" r="1.900"/><circle cx="17.800" cy="8" r="1.900"/><circle cx="7.600" cy="14" r="1.900"/><circle cx="16.400" cy="14" r="1.900"/><path d="M12 16v5"/></svg></button>
-<button data-g="qibla" aria-label="القبلة"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M15.200 8.800l-1.900 4.500-4.500 1.900 1.900-4.500z"/></svg></button></nav>
-<script src="../js/hijri.js"></script><script src="../js/prayer.js"></script><script src="../js/calendar-data.js"></script><script src="../js/events.js"></script><script src="world.js"></script><script src="app.js"></script>
-</body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <base href="../">
+  <meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>تقويم الهادي</title>
+  <meta name="description" content="تقويم هجري شيعي: المناسبات ومواقيت الصلاة على تقويم حوزة الهدى، والأدعية والزيارات والقبلة والمسبحة">
+  <meta name="theme-color" content="#0b1230">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="الهادي">
+  <link rel="preload" href="fonts/readex-pro-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="next/app.css">
+</head>
+<body>
+  <canvas id="w" aria-hidden="true"></canvas>
+  <div id="veil" aria-hidden="true"></div>
+  <main id="stage"></main>
+  <nav class="tabbar" aria-label="التبويبات"></nav>
+  <script src="js/hijri.js"></script>
+  <script src="js/prayer.js"></script>
+  <script src="js/calendar-data.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/duas.js"></script>
+  <script src="js/sky.js"></script>
+  <script>window.WORLD_BASE = "next/";</script>
+  <script src="next/world.js"></script>
+  <script src="next/scene.js"></script>
+  <script src="next/app.js"></script>
+</body>
+</html>

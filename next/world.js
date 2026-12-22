@@ -22,7 +22,7 @@
    o=vec4(22.*(sR*bR*pR+sM*bM*pM)+22.*ms*bR*.045,1.);}`;
 
   const COMMON = `
-  const float PI=3.14159265;uniform vec2 uR;uniform float uMI,uT,uPitch,uYaw,uF,uExp,uNight,uCover;uniform vec3 uSun,uSunC,uMoon,uAmb;uniform sampler2D uLut,uNoise;
+  const float PI=3.14159265;uniform vec2 uR;uniform float uSpec,uMI,uT,uPitch,uYaw,uF,uExp,uNight,uCover;uniform vec3 uSun,uSunC,uMoon,uAmb;uniform sampler2D uLut,uNoise;
   vec3 ray(vec2 fc){vec2 p=(fc-.5*uR)/uR.y;vec3 d=normalize(vec3(p,uF));float c=cos(uPitch),s=sin(uPitch);d=vec3(d.x,d.y*c+d.z*s,d.z*c-d.y*s);c=cos(uYaw);s=sin(uYaw);return vec3(d.x*c+d.z*s,d.y,d.z*c-d.x*s);}
   vec3 night(vec3 d){float e=max(d.y,0.);vec3 c=mix(vec3(.021,.040,.092),vec3(.0028,.0046,.016),1.-exp(-e*4.2));float m=max(dot(d,uMoon),0.);return c+vec3(.10,.125,.19)*pow(m,60.)*.55+vec3(.05,.07,.13)*pow(m,8.)*.35;}
   vec3 sky(vec3 d){float e=asin(clamp(d.y,0.,1.));float az=acos(clamp(dot(normalize(d.xz+1e-5),normalize(uSun.xz)),-1.,1.));vec3 c=texture(uLut,vec2(az/PI,sqrt(e/(PI*.5)))*.984+.008).rgb*uExp;return c+night(d)*uNight;}
@@ -52,7 +52,7 @@
    float rough=mix(520.,90.,smoothstep(8.,260.,dist));vec3 rs=r;float sg=pow(max(dot(rs,uSun),0.),rough),mg=pow(max(dot(rs,uMoon),0.),rough*.8);
    float stretch=smoothstep(-.03,.02,uSun.y);
    vec3 deep=(uAmb*vec3(.05,.16,.22)+uNight*vec3(.0025,.006,.018))*(.55+1.4*max(0.,g.x+g.y+.12));
-   vec3 c=rc*fres+deep*(1.-fres);c+=uSunC*uExp*sg*stretch*mix(1.9,.55,smoothstep(8.,260.,dist));c+=uNight*vec3(.80,.88,1.)*mg*uMI*mix(.85,.34,smoothstep(8.,260.,dist));
+   vec3 c=rc*fres+deep*(1.-fres);c+=uSunC*uExp*uSpec*sg*stretch*mix(1.9,.55,smoothstep(8.,260.,dist));c+=uNight*vec3(.80,.88,1.)*mg*uMI*mix(.85,.34,smoothstep(8.,260.,dist));
    vec3 hz=sky(normalize(vec3(rd.x,.004,rd.z)));c=mix(c,hz*.80,smoothstep(140.,2600.,dist)*.86);o=vec4(c,1.);}`;
 
   // ٣) التركيب بدقة الشاشة: النجوم والقمر والشمس، ثم معالجة اللون
@@ -74,7 +74,7 @@
      vec3 al=pow(texture(uMap,uv).rgb,vec3(3.2))*3.0;vec3 tn=texture(uNrm,uv).xyz*2.-1.;vec3 E=normalize(vec3(z,0.,-m.x)+1e-4),U=cross(N,E);vec3 nn=normalize(N*max(tn.z,.2)+(E*tn.x+U*tn.y)*1.55);
      float g=dot(N,L),df=max(dot(nn,L),0.)*smoothstep(-.03,.10,g);float lit=df/(df+max(z,.12))*1.75;lit=mix(df*1.15,lit,.75);
      vec3 mc=al*lit*vec3(1.07,1.0,.91)*1.45+al*vec3(.20,.29,.52)*uEarth*(1.-smoothstep(-.1,.2,g));float cov=1.-smoothstep(1.-aa,1.+aa,mr);
-     float day=1.-uNight;vec3 under=mix(c,vec3(0.),cov*max(uNight*.985,uVeil*.62));float thr=rd.y>0.?mix(1.,open,.62*(1.-uGlow*0.)):0.;c=under+mc*cov*uMP.w*mix(.92,mix(.36,.74,uVeil),day)*(rd.y>0.?max(thr,uVeil):uVeil);}}
+     float day=1.-uNight;vec3 under=mix(c,vec3(0.),cov*max(uNight*.985,uVeil*.90));float thr=rd.y>0.?mix(1.,open,.62*(1.-uGlow*0.)):0.;c=under+mc*cov*uMP.w*mix(.92,mix(.36,.95,uVeil),day)*(rd.y>0.?max(thr,uVeil):uVeil);}}
    if(uBeam>.001){float a=acos(clamp(dot(normalize(rd.xz),uBeamD.xz),-1.,1.));float s=acos(clamp(dot(rd,uBeamD),-1.,1.));vec3 B=vec3(1.,.80,.46);
     if(rd.y>0.)c+=B*uBeam*(4.*exp(-s*s*32000.)+.85*exp(-s*58.)+.26*exp(-s*13.)+.30*exp(-abs(rd.y-uBeamD.y)*420.)*exp(-abs(rd.x*uBeamD.z-rd.z*uBeamD.x)*24.)+.34*exp(-abs(rd.x*uBeamD.z-rd.z*uBeamD.x)*300.)*exp(-abs(rd.y-uBeamD.y)*8.));else c+=B*uBeam*.0;
     if(rd.y<0.){float sp=exp(-a*a*mix(900.,120.,smoothstep(0.,.35,-rd.y)));c+=B*uBeam*sp*(w.r+w.g+w.b)*.0+B*uBeam*sp*(.05+.95*smoothstep(.010,.075,dot(w.rgb,vec3(.33))))*mix(.62,.34,smoothstep(0.,.4,-rd.y));}}
@@ -125,7 +125,7 @@
         gl.useProgram(pL.p); gl.bindFramebuffer(gl.FRAMEBUFFER, tL.f); gl.viewport(0, 0, 128, 128); gl.uniform1f(pL.u.uE, el); gl.drawArrays(gl.TRIANGLES, 0, 3);
         const q = W.scale * W.quality, ww = Math.max(2, Math.round(W.w * q)), wh = Math.max(2, Math.round(W.h * q)); size(tW, ww, wh);
         const set = function (P, w, h, sunC) {
-          const u = P.u; gl.useProgram(P.p); gl.uniform2f(u.uR, w, h); gl.uniform1f(u.uT, time); gl.uniform1f(u.uPitch, S.pitch); gl.uniform1f(u.uYaw, S.yaw); gl.uniform1f(u.uF, W.F); gl.uniform1f(u.uExp, exp); gl.uniform1f(u.uNight, ng); if (u.uCover) gl.uniform1f(u.uCover, S.cover); if (u.uMI) gl.uniform1f(u.uMI, (S.mi == null ? 1 : S.mi) * (0.1 + 0.9 * (0.5 - 0.5 * Math.cos(S.phase * 2 * Math.PI))));
+          const u = P.u; gl.useProgram(P.p); gl.uniform2f(u.uR, w, h); gl.uniform1f(u.uT, time); gl.uniform1f(u.uPitch, S.pitch); gl.uniform1f(u.uYaw, S.yaw); gl.uniform1f(u.uF, W.F); gl.uniform1f(u.uExp, exp); gl.uniform1f(u.uNight, ng); if (u.uCover) gl.uniform1f(u.uCover, S.cover); if (u.uSpec) gl.uniform1f(u.uSpec, S.spec == null ? 1 : S.spec); if (u.uMI) gl.uniform1f(u.uMI, (S.mi == null ? 1 : S.mi) * (0.1 + 0.9 * (0.5 - 0.5 * Math.cos(S.phase * 2 * Math.PI))));
           gl.uniform3fv(u.uSun, sun); gl.uniform3fv(u.uSunC, sunC); gl.uniform3fv(u.uMoon, md); if (u.uAmb) gl.uniform3fv(u.uAmb, am); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tL.t); gl.uniform1i(u.uLut, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nT); if (u.uNoise) gl.uniform1i(u.uNoise, 1);
         };
         set(pW, ww, wh, sc.map(function (v) { return v * k; })); gl.bindFramebuffer(gl.FRAMEBUFFER, tW.f); gl.viewport(0, 0, ww, wh); gl.drawArrays(gl.TRIANGLES, 0, 3);
