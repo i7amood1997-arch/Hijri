@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10174a"/><stop offset=".38" stop-color="#3b2f7d"/><stop offset=".70" stop-color="#c25f86"/><stop offset=".90" stop-color="#ff9f6b"/><stop offset="1" stop-color="#ffd08a"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3f78"/><stop offset=".35" stop-color="#33296b"/><stop offset="1" stop-color="#0c1138"/></linearGradient>
+<linearGradient id="m" x1=".9" y1=".1" x2=".25" y2=".95"><stop offset="0" stop-color="#fffdf4"/><stop offset="1" stop-color="#ffdca3"/></linearGradient>
+<radialGradient id="g"><stop offset="0" stop-color="#ffe3b5" stop-opacity=".55"/><stop offset=".55" stop-color="#ffcf9a" stop-opacity=".16"/><stop offset="1" stop-color="#ffcf9a" stop-opacity="0"/></radialGradient>
+<linearGradient id="r" x1="0" y1="700" x2="0" y2="960" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe9c4"/><stop offset="1" stop-color="#ffb98a" stop-opacity=".35"/></linearGradient>
+<filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.200"/></filter><filter id="bb" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="46"/></filter><mask id="k"><rect width="1024" height="1024" fill="#000"/><circle cx="500" cy="376" r="262" fill="#fff"/><circle cx="412" cy="296" r="226" fill="#000"/></mask></defs>
+<rect width="1024" height="700" fill="url(#s)"/><rect y="700" width="1024" height="324" fill="url(#w)"/><g filter="url(#bb)" opacity=".75"><g mask="url(#k)"><rect width="1024" height="1024" fill="#ffd9a8"/></g></g>
+<rect y="700" width="1024" height="324" fill="url(#w)" opacity=".7"/><g mask="url(#k)"><rect width="1024" height="1024" fill="url(#m)"/></g>
+<g fill="url(#r)" filter="url(#b)"><ellipse cx="540" cy="730" rx="236" ry="9"/><ellipse cx="528" cy="776" rx="172" ry="9.500"/><ellipse cx="548" cy="828" rx="118" ry="10"/><ellipse cx="534" cy="886" rx="66" ry="10"/></g></svg>
