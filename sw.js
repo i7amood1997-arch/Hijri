@@ -1,6 +1,6 @@
 // Service worker: يخزّن ملفات التطبيق ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند أي تعديل على الملفات.
-const CACHE = 'hadi-v27';
+const CACHE = 'hadi-v28';
 const FILES = [
   './',
   'index.html',
@@ -76,7 +76,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {
@@ -87,16 +87,25 @@ self.addEventListener('activate', function (e) {
   );
 });
 
-// الشبكة أولاً (لتصل التحديثات)، وعند انقطاع الإنترنت نستخدم النسخة المخزّنة.
+// الملفات الثابتة (خطوط وصور وأدعية) من النسخة المخزّنة فوراً. والباقي من الشبكة أولاً لتصل التحديثات،
+// فإذا تأخرت أكثر من ثانيتين تقريباً أو انقطعت نفتح المخزّن حتى لا ينتظر المستخدم.
+let slowUntil = 0;                 // إذا علقت الشبكة مرة لا ننتظرها في بقية الملفات
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request).then(function (res) {
-      const copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
+  const still = /\/(fonts|img|duas|icons)\//.test(u.pathname), opt = { ignoreSearch: true };
+  const net = function () {
+    return fetch(e.request).then(function (res) {
+      if (res.ok && res.type === 'basic') { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(function (c) { return c.put(e.request, copy); })); }
       return res;
-    }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('index.html'); }); })
-  );
+    });
+  };
+  const old = function () { return caches.match(e.request, opt).then(function (r) { return r || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined); }); };
+  e.respondWith(still ? old().then(function (r) { return r || net(); }) : new Promise(function (ok, no) {
+    let done = false; const end = function (r) { if (!done && r) { done = true; clearTimeout(t); ok(r); } };
+    const t = setTimeout(function () { slowUntil = Date.now() + 15000; old().then(end); }, Date.now() < slowUntil ? 120 : 1800);
+    net().then(end, function (err) { old().then(function (r) { if (r) end(r); else if (!done) { done = true; clearTimeout(t); no(err); } }); });
+  }));
 });
 
 // تنبيهات الأذان والمناسبات القادمة من خادم الهادي (Web Push)

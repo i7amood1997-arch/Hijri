@@ -10,3 +10,5 @@ One living 3D world sits behind every screen. Screens are camera positions in it
 - No cards around lists. Glass is only for things you press.
 - Type: Readex Pro (UI), Amiri (dua texts). Accents: occasion dots (green joy, rose grief, gold Eid) and the peach switch.
 - Every layer is `position: absolute` with height `--H`; do not use `position: fixed` (it is shorter than the screen in an iPhone Home Screen app).
+- Readability: `ZONES` in `js/scene.js` marks the bands where text sits; the shader softly compresses bright tones there (and shifts day tones to blue). Aim for 4.5:1 on small text and 3:1 on large, at every hour.
+- Motion: tab change fades the old screen out in 0.18s while the camera moves 1.15s; pushed screens slide. Remove `tab-in` when it ends, it overrides later fades.

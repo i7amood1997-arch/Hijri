@@ -31,6 +31,9 @@
   const ar = function (n) { return st.digits === 'arabic' ? String(n).replace(/\d/g, function (d) { return AR[d]; }) : String(n); };
   const pad = function (n) { return (n < 10 ? '0' : '') + n; };
   const esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pop1 = function (el, dy) { if (!calm && el && el.animate) el.animate([{ opacity: 0, transform: 'translateY(' + dy + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' }); };
+  const bump = function (el) { if (!calm && el.animate) el.animate([{ transform: 'scale(1.07)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
   const vib = function (ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } };
   const $ = function (sel, el) { return (el || document).querySelector(sel); };
   const $$ = function (sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); };
@@ -42,7 +45,7 @@
     book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
     more: '<path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.3" fill="currentColor"/><circle cx="15" cy="16" r="2.3" fill="currentColor"/>',
     compass: '<circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
-    beads: '<circle cx="12" cy="4.5" r="2"/><circle cx="6.5" cy="8.5" r="2"/><circle cx="17.5" cy="8.5" r="2"/><circle cx="8" cy="14.5" r="2"/><circle cx="16" cy="14.5" r="2"/><path d="M12 16.5v5"/>',
+    beads: '<circle cx="12" cy="9.8" r="7" stroke-width="3.3" stroke-dasharray="0 4.398"/><path d="M12 18.4v3.2"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     gear: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"/>',
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
@@ -150,6 +153,8 @@
   let tab = 'today';
   const stacks = { today: [{ s: 'today' }], cal: [{ s: 'cal' }], duas: [{ s: 'duas' }], tasbih: [{ s: 'tasbih' }], more: [{ s: 'more' }] };
   let cur = null;          // { el, def, params }
+  const keepY = function () { if (cur) cur.entry.y = Math.max(0, $('.content', cur.el).scrollTop); };
+  const putY = function (scr) { const y = scr.entry.y || 0; if (y) { $('.content', scr.el).scrollTop = y; scr.el.classList.toggle('compact', y > 12); } };
   let busy = false;
 
   function buildScreen(entry, depth) {
@@ -177,16 +182,18 @@
   function unmount(scr) { if (scr && scr.def.unmount) scr.def.unmount(scr.el); }
 
   function showTab(k, animate) {
-    unmount(cur);
-    tab = k;
-    const stack = stacks[k];
-    const scr = buildScreen(stack[stack.length - 1], stack.length - 1);
-    stage.innerHTML = '';
-    if (animate) scr.el.classList.add('tab-in');
+    keepY(); unmount(cur);
+    const old = cur, same = tab === k; tab = k;
+    const stack = stacks[k], entry = stack[stack.length - 1]; if (same && old && entry !== old.entry) entry.y = 0;
+    const scr = buildScreen(entry, stack.length - 1);
+    $$('.screen', stage).forEach(function (x) { if (!old || x !== old.el) x.remove(); });
+    if (old) { if (animate) { const o = old.el; o.className += ' tab-out'; o.classList.remove('tab-in', 'anim'); setTimeout(function () { o.remove(); }, 200); } else old.el.remove(); }
+    // نزيل الصنف بعد الحركة، وإلا بقي يغلب تلاشي الشاشة عند فتح شاشة فوقها
+    if (animate) { scr.el.classList.add('tab-in'); scr.el.addEventListener('animationend', function f(e) { if (e.target === scr.el) { scr.el.classList.remove('tab-in'); scr.el.removeEventListener('animationend', f); } }); }
     stage.appendChild(scr.el);
-    cur = scr;
+    putY(scr); cur = scr;
     mount(scr);
-    $$('.tabbar button').forEach(function (b) { if (b.dataset.t === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    $$('.tabbar button').forEach(function (b, i) { if (b.dataset.t === k) { b.setAttribute('aria-current', 'page'); $('.tabbar').style.setProperty('--i', i); } else b.removeAttribute('aria-current'); });
   }
   // إعادة رسم الشاشة الحالية مع الحفاظ على موضع التمرير
   function refresh() {
@@ -202,6 +209,7 @@
   }
   function push(s, p, backLabel) {
     if (busy) return;
+    keepY();
     const prevTitle = (function () { const d = SCREENS[cur.entry.s]; return typeof d.title === 'function' ? d.title(cur.entry.p || {}) : d.title; })();
     const entry = { s: s, p: p || {}, backLabel: backLabel || prevTitle };
     stacks[tab].push(entry);
@@ -209,7 +217,7 @@
     const old = cur;
     busy = true;
     scr.el.classList.add('anim', 'off-start');
-    old.el.classList.add('anim');
+    old.el.classList.remove('tab-in'); old.el.classList.add('anim');
     stage.appendChild(scr.el);
     unmount(old);
     requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -220,25 +228,22 @@
     cur = scr;
     mount(scr);
   }
-  function pop(fromGesture) {
+  // done: الشاشة التي تحتها جاهزة أصلاً من إيماءة السحب
+  function pop(ready) {
     if (busy || stacks[tab].length < 2) return;
     stacks[tab].pop();
-    const stack = stacks[tab];
-    const under = buildScreen(stack[stack.length - 1], stack.length - 1);
-    const top = cur;
+    const stack = stacks[tab], top = cur, under = ready || buildScreen(stack[stack.length - 1], stack.length - 1);
     busy = true;
     unmount(top);
-    under.el.classList.add('anim', 'behind');
-    stage.insertBefore(under.el, top.el);
-    top.el.classList.add('anim');
-    if (fromGesture) { top.el.style.transform = ''; }
-    requestAnimationFrame(function () { requestAnimationFrame(function () {
-      under.el.classList.remove('behind');
-      top.el.classList.add('off-start');
-    }); });
-    setTimeout(function () { top.el.remove(); under.el.classList.remove('anim'); busy = false; }, 440);
+    if (!ready) { under.el.classList.add('behind'); stage.insertBefore(under.el, top.el); putY(under); }
     cur = under;
     mount(under);
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      under.el.classList.add('anim'); top.el.classList.add('anim');
+      under.el.classList.remove('behind'); under.el.style.transform = under.el.style.opacity = '';
+      top.el.style.transform = top.el.style.opacity = ''; top.el.classList.add('off-start');
+    }); });
+    setTimeout(function () { top.el.remove(); under.el.classList.remove('anim'); busy = false; }, 470);
   }
 
   // الرجوع بالسحب من الحافة اليمنى (اتجاه عربي)
@@ -261,59 +266,59 @@
         const stack = stacks[tab];
         under = buildScreen(stack[stack.length - 2], stack.length - 2);
         under.el.style.transform = 'translateX(22%)'; under.el.style.opacity = '0';
-        stage.insertBefore(under.el, cur.el);
+        stage.insertBefore(under.el, cur.el); putY(under);
       }
       const w = window.innerWidth, f = Math.max(0, Math.min(1, dx / w));
       cur.el.style.transform = 'translateX(' + (-f * 100) + '%)';
       under.el.style.transform = 'translateX(' + (22 * (1 - f)) + '%)'; under.el.style.opacity = f; cur.el.style.opacity = 1 - f;
     }, { passive: true });
-    stage.addEventListener('touchend', function () {
+    const end = function (e) {
       if (sx === null) return;
       sx = null;
       if (!active) return;
-      const done = dx > window.innerWidth * 0.3;
-      under.el.remove(); under = null;
-      cur.el.style.opacity = '';
-      if (done) { cur.el.style.transform = ''; pop(true); }
-      else {
-        cur.el.classList.add('anim'); cur.el.style.transform = '';
-        setTimeout(function () { if (cur) cur.el.classList.remove('anim'); }, 440);
-      }
-    });
+      active = false; const u = under, c = cur; under = null;
+      if (e.type === 'touchend' && dx > window.innerWidth * 0.3) { pop(u); return; }
+      u.el.classList.add('anim'); c.el.classList.add('anim');
+      requestAnimationFrame(function () { u.el.style.transform = 'translateX(22%)'; u.el.style.opacity = '0'; c.el.style.transform = c.el.style.opacity = ''; });
+      setTimeout(function () { u.el.remove(); c.el.classList.remove('anim'); }, 470);
+    };
+    stage.addEventListener('touchend', end); stage.addEventListener('touchcancel', end);
   })();
 
   /* =========================================================
      النوافذ السفلية
      ========================================================= */
-  let sheetOpen = null;
+  let sheetOpen = null, stale = false;          // stale: تغيّر اليوم والنافذة مفتوحة
   function openSheet(o) {
     closeSheet(true);
     const scrim = document.createElement('div'); scrim.className = 'scrim';
-    const sh = document.createElement('div'); sh.className = 'sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', o.title);
+    const sh = document.createElement('div'); sh.className = 'sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', o.title); sh.tabIndex = -1; const backTo = document.activeElement;
     sh.innerHTML = '<div class="grab"><i></i></div><div class="sh"><div><h2>' + esc(o.title) + '</h2>' + (o.sub ? '<div class="s">' + o.sub + '</div>' : '') + '</div>' +
       '<button class="x" data-a="closeSheet" aria-label="إغلاق">' + ic('x') + '</button></div><div class="sb">' + o.html + '</div>';
     document.body.appendChild(scrim); document.body.appendChild(sh);
     scrim.addEventListener('click', function () { closeSheet(); });
-    sheetOpen = { scrim: scrim, sh: sh, onClose: o.onClose };
+    sheetOpen = { scrim: scrim, sh: sh, onClose: o.onClose, backTo: backTo };
     requestAnimationFrame(function () { requestAnimationFrame(function () { scrim.classList.add('on'); sh.classList.add('on'); }); });
     if (o.mount) o.mount(sh);
     // السحب للأسفل للإغلاق
     let y0 = null, dy = 0;
     const startDrag = function (e) { y0 = e.touches ? e.touches[0].clientY : e.clientY; dy = 0; sh.classList.add('drag'); };
     const moveDrag = function (e) { if (y0 === null) return; dy = Math.max(0, (e.touches ? e.touches[0].clientY : e.clientY) - y0); sh.style.transform = 'translateY(' + dy + 'px)'; };
-    const endDrag = function () { if (y0 === null) return; y0 = null; sh.classList.remove('drag'); sh.style.transform = ''; if (dy > 110) closeSheet(); };
+    const endDrag = function () { if (y0 === null) return; y0 = null; sh.classList.remove('drag'); sh.style.transform = ''; if (dy > 90) closeSheet(); };
     ['.grab', '.sh'].forEach(function (s) {
       const h = $(s, sh);
       h.addEventListener('touchstart', startDrag, { passive: true });
       h.addEventListener('touchmove', moveDrag, { passive: true });
-      h.addEventListener('touchend', endDrag);
+      h.addEventListener('touchend', endDrag); h.addEventListener('touchcancel', function () { dy = 0; endDrag(); });
     });
-    setTimeout(function () { const x = $('.x', sh); if (x) x.focus({ preventScroll: true }); }, 60);
+    sh.focus({ preventScroll: true });
   }
   function closeSheet(instant) {
     if (!sheetOpen) return;
     const s = sheetOpen; sheetOpen = null;
     if (s.onClose) s.onClose();
+    if (s.backTo && s.backTo.isConnected && s.backTo !== document.body) s.backTo.focus({ preventScroll: true });
+    if (stale) { stale = false; refresh(); }
     if (instant) { s.scrim.remove(); s.sh.remove(); return; }
     s.scrim.classList.remove('on'); s.sh.classList.remove('on');
     setTimeout(function () { s.scrim.remove(); s.sh.remove(); }, 420);
@@ -430,20 +435,22 @@
         bead = $('.bd', svg); done = $('.dn', svg); pts = $$('.pt', svg); on0 = -1;
       };
       build(); this._r = build; window.addEventListener('resize', build);
-      let g = null, li = -9, txt = '';
-      box.addEventListener('pointerdown', function (e) { if (e.target.closest('.sr') || !Live.introDone()) return; try { box.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } g = { x: e.clientX, on: false }; });
+      let g = null, li = -9, txt = '', moved = false, pu = '';
+      box.addEventListener('pointerdown', function (e) { moved = false; if (e.target.closest('.sr') || !Live.introDone()) return; try { box.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } g = { x: e.clientX, on: false }; });
       box.addEventListener('pointermove', function (e) {
         if (!g) return; if (!g.on) { if (Math.abs(e.clientX - g.x) < 7) return; g.on = true; Live.scrubStart(); vib(5); }
         let u = uAt(e.clientX); const q = Math.round(u); if (Math.abs(u - q) < 0.07) u = q; Live.scrubTo(hOf(u)); const i = Math.floor(u + 1e-6); if (i !== li) { li = i; vib(8); }
       });
-      let moved = false; const up = function () { if (!g) return; moved = g.on; g = null; if (moved) Live.scrubEnd(); };
+      const up = function () { if (!g) return; moved = g.on; g = null; if (moved) Live.scrubEnd(); };
       box.addEventListener('click', function (e) { if (!moved && !e.target.closest('.sr')) prayerSheet(); moved = false; });
       box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
       Live.tick = function () {
-        const h = Live.hour, u = uOf(h); bead.setAttribute('cx', X(u).toFixed(1)); bead.setAttribute('cy', Y(u).toFixed(1)); done.setAttribute('stroke-dashoffset', (1 - clamp((u + 0.5) / 5, 0, 1)).toFixed(4));
+        const h = Live.hour, u = uOf(h), su = u.toFixed(4);
+        if (su !== pu || on0 < 0) { pu = su; bead.setAttribute('cx', X(u).toFixed(1)); bead.setAttribute('cy', Y(u).toFixed(1)); done.setAttribute('stroke-dashoffset', (1 - clamp((u + 0.5) / 5, 0, 1)).toFixed(4)); }
         const near = T.findIndex(function (x) { return Math.abs(x - h) < 0.02; }), nx = T.findIndex(function (x) { return x > h + 0.0001; }), on = !Live.live && near >= 0 ? near : nx < 0 ? 0 : nx;
         if (on !== on0) { on0 = on; pts.forEach(function (p, i) { p.setAttribute('class', i === on ? 'pt on' : 'pt'); }); }
-        const s = Live.live ? (nx < 0 ? 'الفجر ' + relText((tm.nextFajr - h) * 3600) : LONG[nx] + ' ' + relText((T[nx] - h) * 3600)) : (near >= 0 ? LONG[near] + ' ' : '') + clock(h);
+        const real = Live.live || !Live.introDone(), n = real ? now().sec / 3600 : h, nn = T.findIndex(function (x) { return x > n; });
+        const s = real ? (nn < 0 ? 'الفجر ' + relText((tm.nextFajr - n) * 3600) : LONG[nn] + ' ' + relText((T[nn] - n) * 3600)) : (near >= 0 ? LONG[near] + ' ' : '') + clock(h);
         if (s !== txt) { txt = s; cd.textContent = s; }
       };
     },
@@ -516,7 +523,7 @@
         if (j !== shown) {
           if (shown != null) vib(4); shown = j; const h = hj.fromJdn(j), ev = E.on(h.m, h.d, hj.monthLength(h.y, h.m), h.y), n = j - t;
           mt.innerHTML = '<b>' + ar(h.d) + ' ' + H.HIJRI_MONTHS[h.m - 1] + '</b><span>' + fmtG(j, true, H.jdnToGreg(j).y !== H.jdnToGreg(t).y) + '</span><p>' + (ev.length ? esc(splitTitle(ev[0].title)[0]) + '<small>' + (ev.length > 1 ? 'و' + esc(splitTitle(ev[1].title)[0]) + '، ' : '') + (n >= 0 ? daysRel(n) : 'قبل ' + plural(-n, ['يوم', 'يومين', 'أيام', 'يوماً'])) + '</small>' : isSalih(h) ? '<small>يوم صالح</small>' : '') + '</p>';
-          bk.classList.toggle('on', n !== 0);
+          bk.classList.toggle('on', n !== 0); pop1($('p', mt), 6);
         }
         if (!moving) { const h = hj.fromJdn(j); if (h.y !== calYM.y || h.m !== calYM.m) { calYM = { y: h.y, m: h.m }; $('#mbelow', el).innerHTML = belowMonth(); } }
         const span = Math.ceil(vw / PX / 2) + 1; g.clearRect(0, 0, c.width, 104); g.textAlign = 'center';
@@ -646,7 +653,7 @@
       Live.tick = function (t, dt) {
         Live.off += (to - Live.off) * (1 - Math.exp(-dt * 9)); const o = wrap180(Live.off), a = Math.abs(o), ok = a < 3, C = Live.cur, hy = C.hy * Live.vh, w = Live.vw, m = ok ? 'أنت باتجاه القبلة' : 'لِفّ ' + (o < 0 ? 'يميناً' : 'يساراً') + ' ' + ar(Math.round(a)) + '°';
         if (m !== msg) { msg = m; qt.textContent = m; } if (ok && !okd) vib([20, 40, 20]); okd = ok;
-        for (let i = 0; i < 9; i++) { const d = wrap180(i === 8 ? -o : i * 45 - b - o), hid = Math.abs(d) > 62; sp[i].style.opacity = hid ? 0 : i === 8 ? 1 : 0.72; if (!hid) sp[i].style.transform = 'translate(-50%,0) translate(' + (w / 2 + Math.tan(d * Math.PI / 180) * C.F * Live.vh).toFixed(1) + 'px,' + (i === 8 ? hy - C.F * Live.vh * 0.075 - 66 : hy + 10).toFixed(1) + 'px)'; }
+        for (let i = 0; i < 9; i++) { const d = wrap180(i === 8 ? -o : i * 45 - b - o), hid = Math.abs(d) > 62; sp[i].style.opacity = hid ? 0 : i === 8 ? 1 : 0.92; if (!hid) sp[i].style.transform = 'translate(-50%,0) translate(' + (w / 2 + Math.tan(d * Math.PI / 180) * C.F * Live.vh).toFixed(1) + 'px,' + (i === 8 ? hy - C.F * Live.vh * 0.075 - 66 : hy + 10).toFixed(1) + 'px)'; }
       };
     },
     unmount: function () {
@@ -689,7 +696,7 @@
         const T = lo.tasbih; let num, say, hint;
         if (T.mode === 'zahra') { const s = zahraState(T.z), end = s.i === 3; to = T.z / 100; num = end ? 100 : s.c; say = end ? 'تقبّل الله' : ZAHRA[s.i].t; hint = end ? 'المس لتبدأ من جديد' : T.z ? 'من ' + ar(ZAHRA[s.i].n) : 'المس الشاشة للتسبيح'; }
         else { const g = T.target || 100, r = T.free % g; to = T.free > 0 && r === 0 ? 1 : r / g; num = T.free; say = ''; hint = T.free ? (T.target ? 'من ' + ar(T.target) : '') : 'المس الشاشة للتسبيح'; }
-        $('#tnum', el).textContent = ar(num); $('#tsay', el).textContent = say; $('#thint', el).textContent = hint;
+        const tn = $('#tnum', el), nv = ar(num); if (tn.textContent && tn.textContent !== nv) bump(tn); tn.textContent = nv; $('#tsay', el).textContent = say; $('#thint', el).textContent = hint;
       };
       paint(); if (Live.fill == null) Live.fill = to;
       Live.tick = function (t, dt) { Live.fill += (to - Live.fill) * (1 - Math.exp(-dt * 7)); if (Math.abs(to - Live.fill) < 0.0005) Live.fill = to; };
@@ -977,7 +984,7 @@
 
   /* ---------- التشغيل ---------- */
   document.addEventListener('dblclick', function (e) { e.preventDefault(); });
-  $('.tabbar').innerHTML = TABS.map(function (t) { return '<button data-a="tab" data-t="' + t.k + '" aria-label="' + t.n + '">' + ic(t.i) + '</button>'; }).join('');
+  $('.tabbar').innerHTML = TABS.map(function (t) { return '<button data-a="tab" data-t="' + t.k + '" aria-label="' + t.n + '">' + ic(t.i) + '</button>'; }).join('') + '<em aria-hidden="true"></em>';
   if (navigator.standalone) document.documentElement.classList.add('app');
   // الصفحة نفسها لا تُمرَّر أبداً، إلا أثناء الكتابة
   window.addEventListener('scroll', function () { if (window.scrollY && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || '')) window.scrollTo(0, 0); }, { passive: true });
@@ -987,10 +994,11 @@
   showTab('today', false);
   // تجديد عند تغيّر اليوم أو العودة للتطبيق
   let lastDay = now().jdn;
-  setInterval(function () { const d = now().jdn; if (d !== lastDay) { lastDay = d; syncWorld(); if (!sheetOpen) refresh(); } }, 30000);
+  function dayChanged() { const t = now().jdn; if (D.x != null && Math.abs(D.x - t) <= 1 && !D.drag) D.x = t; syncWorld(); if (sheetOpen) stale = true; else refresh(); }
+  setInterval(function () { const d = now().jdn; if (d !== lastDay) { lastDay = d; dayChanged(); } }, 30000);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
-    if (now().jdn !== lastDay) { lastDay = now().jdn; syncWorld(); refresh(); }
+    if (now().jdn !== lastDay) { lastDay = now().jdn; dayChanged(); }
     if (lo.notify.enabled && Date.now() - (lo.notify.lastSync || 0) > 6 * 3600000) scheduleSync();
   });
   if (lo.notify.enabled) setTimeout(scheduleSync, 1500);

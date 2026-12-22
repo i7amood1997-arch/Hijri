@@ -34,7 +34,7 @@
   const mat2 R2=mat2(.8,.6,-.6,.8);
   float fbm(vec2 p,int n){float s=0.,a=.5;for(int i=0;i<n;i++){s+=a*nz(p);p=R2*p*2.07+17.3;a*=.5;}return s;}
   float cl(vec2 p,int n){vec2 w=vec2(uT*.011,uT*.004);float b=fbm(p*.55+w,2);vec2 q=p+vec2(fbm(p*1.4-w*2.,3),fbm(p*1.4+9.,3))*.55;float d=fbm(q*1.15+w*3.,n);float x=d+b*.72;return smoothstep(1.03-uCover,1.34-uCover,x)*(.72+.56*(fbm(q*4.6-w*4.,n>4?4:2)-.2));}
-  vec4 clouds(vec3 rd,bool hi){if(rd.y<.012)return vec4(0.);vec2 p=rd.xz/(rd.y+.055)*.62;float d=cl(p,hi?6:4);if(d<.004)return vec4(0.);
+  vec4 clouds(vec3 rd,bool hi){if(rd.y<.012)return vec4(0.);vec2 p=rd.xz/(rd.y+.055)*.62;float up=smoothstep(.055,.17,rd.y)*smoothstep(.06,.20,uSun.y)*.262;float d=cl(p,hi?6:4);d*=1.-up*3.;d=max(d,0.);if(d<.004)return vec4(0.);
    vec2 sd=normalize(uSun.xz)*mix(.10,.035,clamp(uSun.y*2.,0.,1.)),md=normalize(uMoon.xz)*.07;float s=0.,m=0.;
    if(hi){for(int i=1;i<=4;i++){s+=cl(p+sd*float(i)*(.6+.25*float(i)),4);}s*=.25;m=uNight>.01?cl(p+md,4):0.;}else s=d;
    float mu=max(dot(rd,uSun),0.),lit=exp(-s*2.6),pow1=.35+1.1*pow(mu,5.)+3.2*pow(mu,48.)*(1.-d*.6);
@@ -58,7 +58,7 @@
   // ٣) التركيب بدقة الشاشة: النجوم والقمر والشمس، ثم معالجة اللون
   const FINAL = `#version 300 es
   precision highp float;out vec4 o;` + COMMON + `
-  uniform sampler2D uW,uMap,uNrm,uMilky;uniform vec4 uMP;uniform float uDisc,uPhase,uSpin,uEarth,uGlow,uVeil,uStars,uScrim;uniform vec2 uShoot;uniform float uShootT;uniform float uBeam;uniform vec3 uBeamD;
+  uniform sampler2D uW,uMap,uNrm,uMilky;uniform vec4 uMP;uniform vec4 uZ[6];uniform float uZa[6];uniform float uDisc,uPhase,uSpin,uEarth,uGlow,uVeil,uStars,uScrim;uniform vec2 uShoot;uniform float uShootT;uniform float uBeam;uniform vec3 uBeamD;
   vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
   vec3 stars(vec3 d,float px){vec3 c=vec3(0.);for(int L=0;L<2;L++){float S=L==0?46.:105.;vec2 q=vec2(atan(d.x,d.z)*S,d.y*S),i=floor(q);{vec3 h=h3(vec3(i,float(L)*7.+3.));if(h.x>(L==0?.72:.62)){vec2 sp=(i+.04+.92*h3(vec3(i,41.)).xy)/S;float cy=sqrt(max(.02,1.-sp.y*sp.y));vec2 df=vec2((q.x/S-sp.x)*cy,(d.y-sp.y)/cy);float a=length(df)/px;float m=pow(h.y,L==0?7.:9.)*(L==0?2.6:.9)+(L==0?.16:.07);float r=.46+m*.50;float tw=.72+.28*sin(uT*(1.3+h.z*3.4)+h.x*90.);vec3 tint=mix(vec3(.72,.82,1.),vec3(1.,.86,.70),h.z*h.z);c+=tint*m*tw*exp(-a*a/(r*r));if(m>1.1)c+=tint*(m-1.1)*.10*exp(-a*.45);}}}return c;}
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -74,13 +74,18 @@
      vec3 al=pow(texture(uMap,uv).rgb,vec3(3.2))*3.0;vec3 tn=texture(uNrm,uv).xyz*2.-1.;vec3 E=normalize(vec3(z,0.,-m.x)+1e-4),U=cross(N,E);vec3 nn=normalize(N*max(tn.z,.2)+(E*tn.x+U*tn.y)*1.55);
      float g=dot(N,L),df=max(dot(nn,L),0.)*smoothstep(-.03,.10,g);float lit=df/(df+max(z,.12))*1.75;lit=mix(df*1.15,lit,.75);
      vec3 mc=al*lit*vec3(1.07,1.0,.91)*1.45+al*vec3(.20,.29,.52)*uEarth*(1.-smoothstep(-.1,.2,g));float cov=1.-smoothstep(1.-aa,1.+aa,mr);
-     float day=1.-uNight;vec3 under=mix(c,vec3(0.),cov*max(uNight*.985,min(1.,uVeil*1.12)*.985));float thr=rd.y>0.?mix(1.,open,.62*(1.-uGlow*0.)):0.;c=under+mc*cov*uMP.w*mix(.92,mix(.36,.95,uVeil),day)*(rd.y>0.?max(thr,uVeil):uVeil);}}
+     float day=1.-uNight;vec3 under=mix(c,vec3(0.),cov*min(uMP.w,1.)*max(uNight*.985,min(1.,uVeil*1.12)*.985));float thr=rd.y>0.?mix(1.,open,.62*(1.-uGlow*0.)):0.;c=under+mc*cov*uMP.w*mix(.92,mix(.36,.95,uVeil),day)*(rd.y>0.?max(thr,uVeil):uVeil);}}
    if(uBeam>.001){float a=acos(clamp(dot(normalize(rd.xz),uBeamD.xz),-1.,1.));float s=acos(clamp(dot(rd,uBeamD),-1.,1.));vec3 B=vec3(1.,.80,.46);
     if(rd.y>0.)c+=B*uBeam*(4.*exp(-s*s*32000.)+.85*exp(-s*58.)+.26*exp(-s*13.)+.30*exp(-abs(rd.y-uBeamD.y)*420.)*exp(-abs(rd.x*uBeamD.z-rd.z*uBeamD.x)*24.)+.34*exp(-abs(rd.x*uBeamD.z-rd.z*uBeamD.x)*300.)*exp(-abs(rd.y-uBeamD.y)*8.));else c+=B*uBeam*.0;
     if(rd.y<0.){float sp=exp(-a*a*mix(900.,120.,smoothstep(0.,.35,-rd.y)));c+=B*uBeam*sp*(w.r+w.g+w.b)*.0+B*uBeam*sp*(.05+.95*smoothstep(.010,.075,dot(w.rgb,vec3(.33))))*mix(.62,.34,smoothstep(0.,.4,-rd.y));}}
    float wm=exp(-pow((uSun.y-.02)/.16,2.));c*=mix(vec3(1.),vec3(1.10,.90,.86),wm);c=aces(c*1.05);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.13);
    vec2 u=fc/uR;c*=1.-uScrim*.36*smoothstep(.62,1.08,u.y);c*=1.-uScrim*mix(.34,.56,smoothstep(.2,.6,dot(c,vec3(.33))))*smoothstep(.345,.20,u.y);c*=1.-uScrim*.16*smoothstep(.16,0.,abs(u.y-.47));
    
+   // نطاقات أفقية خلف النص: نضغط ألمع الدرجات بنعومة على كامل العرض حتى يبقى الأبيض واضحاً نهاراً، ومن غير بقع
+   float zm=0.;for(int i=0;i<6;i++){if(uZa[i]<=0.)continue;zm=max(zm,uZa[i]*smoothstep(uZ[i].x-uZ[i].z,uZ[i].x,1.-u.y)*(1.-smoothstep(uZ[i].y,uZ[i].y+uZ[i].w,1.-u.y)));}
+   if(uDisc>0.&&rd.y>0.)zm*=smoothstep(.024,.10,acos(clamp(dot(rd,uSun),-1.,1.)));
+   if(zm>0.&&mr>1.){float Y=dot(pow(c,vec3(2.2)),vec3(.2126,.7152,.0722)),t=.080;if(Y>t){float n=t+(Y-t)/(1.+(Y-t)*7.5),q=n/Y;vec3 k=c*pow(q,1./2.2);k*=mix(vec3(1.),vec3(1.10,.86,.84),smoothstep(.04,.34,c.r-c.b)*(1.-q));c=mix(c,k,zm);}
+    float dy=smoothstep(.05,.19,uSun.y),mx=max(c.r,max(c.g,c.b)),gy=1.-smoothstep(.15,.62,(mx-min(c.r,min(c.g,c.b)))/max(mx,.01));c=mix(c,vec3(dot(c,vec3(.30,.59,.11)))*vec3(.52,1.0,1.66),zm*dy*(.30+.45*gy)*step(uSun.y,2.));}
    float gr=fract(sin(dot(fc+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5;o=vec4(c+gr*.014,1.);}`.replace('void main(){vec2 fc=gl_FragCoord.xy;vec3 rd=ray(fc);float px=', 'vec3 d_rot(vec3 d){float a=uT*.0016+.9,c=cos(a),s=sin(a);d=vec3(d.x*c-d.y*s,d.x*s+d.y*c,d.z);return vec3(d.x,d.y*.42-d.z*.907,d.z*.42+d.y*.907);}\n  void main(){vec2 fc=gl_FragCoord.xy;vec3 rd=ray(fc);float px=');
 
   function transmit(el, alt) {           // نفاذ ضوء الشمس حتى ارتفاع الغيوم
@@ -131,7 +136,8 @@
         set(pW, ww, wh, sc.map(function (v) { return v * k; })); gl.bindFramebuffer(gl.FRAMEBUFFER, tW.f); gl.viewport(0, 0, ww, wh); gl.drawArrays(gl.TRIANGLES, 0, 3);
         set(pF, cw, ch, gs); const u = pF.u, M = S.moon;
         [[tW.t, 'uW'], [map.t, 'uMap'], [nrm.t, 'uNrm'], [mil.t, 'uMilky']].forEach(function (x, i) { gl.activeTexture(gl.TEXTURE2 + i); gl.bindTexture(gl.TEXTURE_2D, x[0]); gl.uniform1i(u[x[1]], 2 + i); });
-        gl.uniform4f(u.uMP, M.x * cw, (1 - M.y) * ch, M.r * ch, M.a); gl.uniform1f(u.uDisc, S.disc == null ? 1 : S.disc); gl.uniform1f(u.uPhase, S.phase * 2 * Math.PI); gl.uniform1f(u.uSpin, S.spin); gl.uniform1f(u.uEarth, 0.10 + 0.05 * ng); gl.uniform1f(u.uGlow, S.glow); gl.uniform1f(u.uVeil, S.solid || 0); gl.uniform1f(u.uStars, stars); gl.uniform1f(u.uScrim, S.scrim);
+        gl.uniform4f(u.uMP, M.x * cw, (1 - M.y) * ch, M.r * ch, M.a); const zz = new Float32Array(24), za = new Float32Array(6); (S.zones || []).slice(0, 6).forEach(function (z, i) { zz.set(z.slice(0, 4), i * 4); za[i] = z[4]; }); gl.uniform4fv(u['uZ[0]'], zz); gl.uniform1fv(u['uZa[0]'], za);
+        gl.uniform1f(u.uDisc, S.disc == null ? 1 : S.disc); gl.uniform1f(u.uPhase, S.phase * 2 * Math.PI); gl.uniform1f(u.uSpin, S.spin); gl.uniform1f(u.uEarth, 0.10 + 0.05 * ng); gl.uniform1f(u.uGlow, S.glow); gl.uniform1f(u.uVeil, S.solid || 0); gl.uniform1f(u.uStars, stars); gl.uniform1f(u.uScrim, S.scrim);
         gl.uniform2f(u.uShoot, S.shoot[0], S.shoot[1]); gl.uniform1f(u.uShootT, S.shootT); gl.uniform1f(u.uBeam, S.beam); const be = 0.075, bl = Math.sqrt(1 + be * be); gl.uniform3f(u.uBeamD, Math.sin(S.beamAz) / bl, be / bl, Math.cos(S.beamAz) / bl);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); gl.drawArrays(gl.TRIANGLES, 0, 3);
         return { sun: sun, night: ng, exp: exp };
