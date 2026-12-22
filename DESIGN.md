@@ -1,20 +1,11 @@
-# Design: «الورقة»
+# Design: «السماء»
 
-The app is a tear-off wall calendar (روزنامة), printed in two colors like the Hawza al-Huda monthly table.
+One living sky sits behind every screen. Its color follows the day's real prayer times (night, dawn, day, dusk) and the moon shows the phase of the Hijri day.
 
-## Principles
-- No boxes, cards or shadows. Structure comes from printed rules: 2px ink under titles, 1px ink around tables, 1px light rules between rows.
-- Two print colors: ink and Hawza green (`--spot`). Occasion colors follow the Hawza table: joy and Eid in green, grief in heavy ink, everything else gray.
-- One focal number per screen: the Hijri day on the leaf (44vw, weight 800), the day column in the month table, the count in the tasbih.
-- Words, not icons: the tab bar, segment controls and filters are printed words with a green 3px marker.
-
-## Tokens (css/app.css)
-- Light: ground `#e4e4e1`, paper `#fdfdfb`, ink `#141414`, spot `#0c7a3c`.
-- Dark (follows iPhone): ground `#000`, paper `#121211`, ink `#ecece7`, spot `#4cc37e`.
-- Type: Vazirmatn (UI, tabular figures), Amiri (dua texts). Scale 12.5 / 14 / 16.5 / 21 / 30 / 34 / display.
-- Gutter 20px.
-
-## Signature
-- Today is a leaf with a perforated top edge and the pad's page edges underneath. Swipe right for the next day and left for the previous one; the leaf tears off.
-- Green binding strip at the top of Today carries the app name, city and source.
-- The month is a ruled day-by-day table like the Hawza PDF; the month header stays pinned.
+- The sky (`js/sky.js`) and moon are painted on canvas on the device. The time of day sets the light, not the iPhone's appearance setting.
+- Home is the bare sky: Hijri date and moon at the top, the next occasion large above the horizon, prayer times on the sea. Scrolling brings a night veil down over the lists.
+- Other screens use the same sky under a navy veil so white text stays readable at noon.
+- No cards around lists. Glass (`--glass` + `--edge`) is only for things you press: tab bar, round buttons, tiles, sheets.
+- Type: Readex Pro (UI, light weights at large sizes, 500 for occasion names), Amiri for dua texts.
+- Color comes from the sky. The only accents are occasion dots (green joy, rose grief, gold Eid) and the peach switch.
+- Calendar: every day is its own moon. Tasbih: the moon fills as you count. Qibla: a star marks the Kaaba.

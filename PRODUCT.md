@@ -30,7 +30,7 @@ Month starts and occasions are taken from the Hawza's own PDFs and checked autom
 
 - Arabic UI, right-to-left; Latin digits (123), not Arabic-Indic.
 - Static files on GitHub Pages, vanilla JS, no build step; works offline.
-- Light and dark follow the iPhone setting.
+- The look follows the time of day (prayer times), not the iPhone light/dark setting (owner decision).
 - Every current feature stays.
 
 ## Brand Commitments
@@ -41,4 +41,4 @@ Month starts and occasions are taken from the Hawza's own PDFs and checked autom
 
 ## Open Decisions
 
-- Visual direction of the redesign (owner dislikes: grid of rounded cards, no identity, clutter, generic/AI-looking details).
+- None. The visual direction is «السماء» (see DESIGN.md); show pictures before changing the look.

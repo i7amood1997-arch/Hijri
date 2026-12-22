@@ -36,10 +36,11 @@
   const $$ = function (sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); };
 
   const ICON = {
+    widget: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M4 13h16"/>',
     today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-    cal: '<path d="M7 2v3M17 2v3M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v3.4M16 3v3.4"/>',
     book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
-    more: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    more: '<path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.3" fill="currentColor"/><circle cx="15" cy="16" r="2.3" fill="currentColor"/>',
     compass: '<circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
     beads: '<circle cx="12" cy="4.5" r="2"/><circle cx="6.5" cy="8.5" r="2"/><circle cx="17.5" cy="8.5" r="2"/><circle cx="8" cy="14.5" r="2"/><circle cx="16" cy="14.5" r="2"/><path d="M12 16.5v5"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
@@ -53,6 +54,7 @@
     back: '<path d="M9 18l6-6-6-6"/>',          // للرجوع في اتجاه عربي
     prev: '<path d="M9 18l6-6-6-6"/>',
     next: '<path d="M15 18l-6-6 6-6"/>',
+    reset: '<path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500M4.500 4v4.200h4.200"/>',
     x: '<path d="M18 6L6 18M6 6l12 12"/>',
     adjust: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     text: '<path d="M4 7V5h16v2M9 20h6M12 5v15"/>'
@@ -80,7 +82,7 @@
     return H.create({ offset: st.offset, overrides: Object.assign({}, base, st.overrides) });
   }
   let hj = buildCal();
-  function rebuild() { hj = buildCal(); save(); }
+  function rebuild() { hj = buildCal(); save(); paintSky(); }
   function prayerOpts() { return CD.PRAYER_PROFILES[st.source] || CD.PRAYER_PROFILES.general; }
   function now() {
     const d = new Date(Date.now() + st.tz * 3600000);
@@ -100,7 +102,7 @@
   }
   function fmtH(h, withYear) { return ar(h.d) + ' ' + H.HIJRI_MONTHS[h.m - 1] + (withYear === false ? '' : ' ' + ar(h.y)); }
   function plural(n, w) { if (n === 1) return w[0]; if (n === 2) return w[1]; return ar(n) + ' ' + (n >= 3 && n <= 10 ? w[2] : w[3]); }
-  const UNIT = { h: ['ساعة', 'ساعتان', 'ساعات', 'ساعة'], m: ['دقيقة', 'دقيقتان', 'دقائق', 'دقيقة'], s: ['ثانية', 'ثانيتان', 'ثوانٍ', 'ثانية'], d: ['يوم', 'يومان', 'أيام', 'يوماً'] };
+  const UNIT = { h: ['ساعة', 'ساعتين', 'ساعات', 'ساعة'], m: ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'], s: ['ثانية', 'ثانيتين', 'ثوانٍ', 'ثانية'], d: ['يوم', 'يومان', 'أيام', 'يوماً'] };
   function relText(sec) {
     sec = Math.max(0, Math.floor(sec));
     const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
@@ -153,21 +155,36 @@
     const p = entry.p || {};
     const title = typeof def.title === 'function' ? def.title(p) : def.title;
     const el = document.createElement('section');
-    el.className = 'screen' + (def.noBar ? ' nobar' : '');
+    const sub = depth > 0;
+    el.className = 'screen' + (sub ? ' sub' : '') + (def.full ? ' full' : '');
     el.setAttribute('aria-label', title);
-    el.innerHTML = def.noBar ? '<div class="content">' + def.render(p) + '</div>' :
-      '<header class="bar' + (def.alwaysTitle ? ' always' : '') + '">' +
-        '<div class="bs">' + (depth > 0 ? '<button class="navbtn" data-a="back" aria-label="رجوع">' + ic('back') + '<span>' + esc(entry.backLabel || 'رجوع') + '</span></button>' : '') + '</div>' +
-        '<div class="bt">' + esc(title) + '</div>' +
-        '<div class="be">' + (def.actions ? def.actions(p) : '') + '</div>' +
-      '</header>' +
-      '<div class="content">' + (def.noLarge ? '' : '<div class="large"><h1>' + esc(title) + '</h1>' + (def.sub ? '<div class="sub">' + def.sub(p) + '</div>' : '') + '</div>') + def.render(p) + '</div>';
+    el.innerHTML = (sub ? '<header class="bar"><button class="glassbtn" data-a="back" aria-label="رجوع">' + ic('back') + '</button><div class="bt" role="heading" aria-level="1">' + esc(title) + '</div><div>' + (def.actions ? def.actions(p) : '') + '</div></header>' : '') +
+      '<div class="content">' + (sub ? (def.sub && def.sub(p) ? '<div class="lead">' + def.sub(p) + '</div>' : '') : def.noLarge ? '' : '<div class="large"><h1>' + esc(title) + '</h1></div>') + def.render(p) + '</div>';
     const content = $('.content', el);
-    content.addEventListener('scroll', function () { el.classList.toggle('compact', content.scrollTop > 38); }, { passive: true });
-    if (def.noLarge && !def.noBar) el.classList.add('compact');
+    content.addEventListener('scroll', function () { el.classList.toggle('compact', content.scrollTop > 12); if (def.home) setVeil(def, content.scrollTop); }, { passive: true });
+    window.Sky.paint(el);
     return { el: el, def: def, entry: entry };
   }
-  function mount(scr) { if (scr.def.mount) scr.def.mount(scr.el, scr.entry.p || {}); }
+  // السماء خلف الشاشات: تُرسم حسب مواقيت اليوم، والستارة تعتّمها تحت القوائم
+  const skyCv = $('#sky'), veil = $('#veil');
+  let skyKey = '';
+  function setVeil(def, y) { veil.style.opacity = def.home ? Math.min(0.96, (y || 0) / 240) : def.veil == null ? 0.94 : def.veil; }
+  function paintSky(force) {
+    const t = now(), w = window.innerWidth, h = Math.max(skyCv.offsetHeight, window.innerHeight), key = t.jdn + '/' + Math.floor(t.sec / 90) + '/' + w + 'x' + h + '/' + st.lat;
+    if (key === skyKey && !force) return; skyKey = key;
+    const r = window.Sky.draw(skyCv, w, h, dayTimes(t.jdn), t.sec / 3600);
+    $$('meta[name="theme-color"]').forEach(function (m) { m.content = r.top; });
+    $$('canvas.sky-moon').forEach(function (m) { moonLook(m, r.stars); });
+    return r;
+  }
+  // نهاراً: القمر شاحب وجزؤه المظلم شفاف. ليلاً: يظهر نور الأرض على الجزء المظلم
+  let lastStars = 1;
+  function moonLook(m, stars) {
+    lastStars = stars;
+    m.style.opacity = (0.72 + 0.28 * Math.min(1, stars * 2.4)).toFixed(2);
+    m.dataset.dim = (0.12 * Math.min(1, stars * 2)).toFixed(3); window.Sky.paint(m.parentNode);
+  }
+  function mount(scr) { document.body.classList.toggle('deep', stacks[tab].length > 1); setVeil(scr.def, $('.content', scr.el).scrollTop); if (scr.def.mount) scr.def.mount(scr.el, scr.entry.p || {}); }
   function unmount(scr) { if (scr && scr.def.unmount) scr.def.unmount(scr.el); }
 
   function showTab(k, animate) {
@@ -191,7 +208,7 @@
     stage.replaceChild(scr.el, cur.el);
     cur = scr;
     $('.content', scr.el).scrollTop = y;
-    scr.el.classList.toggle('compact', !scr.def.noBar && (y > 38 || !!scr.def.noLarge));
+    scr.el.classList.toggle('compact', y > 12);
     mount(scr);
   }
   function push(s, p, backLabel) {
@@ -254,12 +271,12 @@
         active = true;
         const stack = stacks[tab];
         under = buildScreen(stack[stack.length - 2], stack.length - 2);
-        under.el.style.transform = 'translateX(28%)'; under.el.style.filter = 'brightness(.92)';
+        under.el.style.transform = 'translateX(22%)'; under.el.style.opacity = '0';
         stage.insertBefore(under.el, cur.el);
       }
       const w = window.innerWidth, f = Math.max(0, Math.min(1, dx / w));
       cur.el.style.transform = 'translateX(' + (-f * 100) + '%)';
-      under.el.style.transform = 'translateX(' + (28 * (1 - f)) + '%)';
+      under.el.style.transform = 'translateX(' + (22 * (1 - f)) + '%)'; under.el.style.opacity = f; cur.el.style.opacity = 1 - f;
     }, { passive: true });
     stage.addEventListener('touchend', function () {
       if (sx === null) return;
@@ -267,6 +284,7 @@
       if (!active) return;
       const done = dx > window.innerWidth * 0.3;
       under.el.remove(); under = null;
+      cur.el.style.opacity = '';
       if (done) { cur.el.style.transform = ''; pop(true); }
       else {
         cur.el.classList.add('anim'); cur.el.style.transform = '';
@@ -370,113 +388,58 @@
     let h12 = Math.floor(m / 60) % 12; if (h12 === 0) h12 = 12;
     return ar(h12) + ':' + ar(pad(m % 60));
   }
-  const IS_PRAYER = { fajr: 'صلاة الفجر', dhuhr: 'صلاة الظهر', maghrib: 'صلاة المغرب' };
   const SHORT = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', sunset: 'الغروب', maghrib: 'المغرب', midnight: 'الليل' };
 
-  // طور القمر لليوم الهجري (مع حد أدنى لعرض الهلال حتى يُرى)
-  function moonSvg(d, size) {
-    const p = (d - 0.5) / 29.53, k = Math.cos(2 * Math.PI * p), r = 10, rx = (k > 0 ? Math.min(k, 0.78) : Math.abs(k)) * r;
-    const path = 'M0,' + (-r) + ' A' + r + ',' + r + ' 0 0 1 0,' + r + ' A' + rx.toFixed(2) + ',' + r + ' 0 0 ' + (k >= 0 ? 0 : 1) + ' 0,' + (-r) + 'Z';
-    return '<svg viewBox="-11 -11 22 22" width="' + size + '" height="' + size + '" aria-hidden="true"><circle r="10" fill="var(--moon-dark)" stroke="var(--ink)" stroke-width=".7"/><path transform="' + (p < 0.5 ? '' : 'scale(-1,1)') + '" d="' + path + '" fill="var(--moon-lit)"/><circle r="10" fill="none" stroke="var(--ink)" stroke-width=".7"/></svg>';
+  const HOME = PRAYERS.filter(function (p) { return p.k !== 'sunset'; });
+  // القادم من مواقيت الشاشة الرئيسية (بدون الغروب، فالمغرب بعده بدقائق)
+  function homeNext() {
+    const t = now(), times = dayTimes(t.jdn), l = HOME.map(function (p) { return { n: SHORT[p.k], at: times[p.k] * 3600 }; });
+    let i = l.findIndex(function (x) { return x.at > t.sec; }), wrap = false;
+    if (i < 0) { i = 0; wrap = true; }
+    return { i: i, wrap: wrap, n: i === 4 ? 'منتصف الليل' : l[i].n, left: (wrap ? times.nextFajr * 3600 : l[i].at) - t.sec };
   }
-  function moonLabel(d, len) {
-    if (d === len) return 'آخر يوم في الشهر';
-    if (d <= 3) return 'الهلال';
-    if (d >= 13 && d <= 15) return 'البدر';
-    if (d >= 7 && d <= 8) return 'التربيع الأول';
-    if (d >= 21 && d <= 22) return 'التربيع الثاني';
-    if (d >= 27) return 'آخر الشهر';
-    return d < 15 ? 'القمر يكبر' : 'القمر يصغر';
+  function suggested(jdn) {
+    const h = hj.fromJdn(jdn), c = { wd: H.weekday(jdn), m: h.m, d: h.d, titles: E.on(h.m, h.d, hj.monthLength(h.y, h.m), h.y).map(function (e) { return e.title; }) };
+    return DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); });
   }
-  const ringSvg = function (id) { return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--fill)" stroke-width="5"/><circle id="' + id + '" cx="20" cy="20" r="16" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="100.5"/></svg>'; };
-  const shortRel = function (sec) { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h || m ? 'بعد ' + (h ? ar(h) + ' س ' : '') + ar(m) + ' د' : 'الآن'; };
-
-  // الورقة: اليوم المعروض = اليوم + leafOff (تُقطع الورقة بالسحب)
-  let leafOff = 0, leafBusy = false;
-  function turnLeaf(dir) {
-    const leaf = $('#leaf'); if (!leaf || leafBusy) return;
-    leafBusy = true; vib(8);
-    leaf.style.transform = ''; leaf.classList.add(dir > 0 ? 'tear-next' : 'tear-prev');
-    setTimeout(function () {
-      leafOff += dir; leafBusy = false; refresh();
-      const l = $('#leaf'); if (l) l.classList.add('enter');
-    }, 300);
-  }
-  function footLines(j, h, len, wd) {
+  function dayNotes(h) {
     const out = [];
-    const c = { wd: wd, m: h.m, d: h.d, titles: E.on(h.m, h.d, len, h.y).map(function (e) { return e.title; }) };
-    DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); }).slice(0, 2).forEach(function (x) {
-      out.push('<button class="fl" data-a="dua" data-id="' + x.id + '"><span>' + (x.kind === 'ziyara' ? 'زيارة' : 'دعاء') + '</span><b>' + x.title + '</b></button>');
-    });
-    if (isSalih(h)) out.push('<div class="fl"><span>الحوزة</span><b>يوم صالح</b></div>');
-    if ((h.d === 13 || h.d === 14 || h.d === 15) && h.m !== 9 && h.m !== 12) out.push('<div class="fl"><span>صيام</span><b>من الأيام البيض</b></div>');
-    if (h.m === 1 && h.d <= 10) out.push('<div class="fl"><span>عزاء</span><b>عشرة محرم</b></div>');
-    return out.length ? '<div class="lf-foot">' + out.join('') + '</div>' : '';
+    if (isSalih(h)) out.push('يوم صالح');
+    if ((h.d === 13 || h.d === 14 || h.d === 15) && h.m !== 9 && h.m !== 12) out.push('من الأيام البيض');
+    if (h.m === 1 && h.d <= 10) out.push('عشرة محرم');
+    return out;
+  }
+  function occRow(i, today, withYear) {
+    const tt = splitTitle(i.ev.title), n = i.jdn - today;
+    return '<button class="row ' + typeClass(i.ev.type) + '" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dot"></span><span class="tx"><span class="t">' + esc(tt[0]) + '</span><span class="s">' + fmtH(i.h, false) + '، ' + fmtG(i.jdn, true, !!withYear) + '</span></span><span class="v">' + (n >= 0 ? daysRel(n) : '') + '</span></button>';
   }
   SCREENS.today = {
-    title: 'اليوم', noBar: true,
+    title: 'اليوم', noLarge: true, home: true,
     render: function () {
-      const t = now(), j = t.jdn + leafOff, h = hj.fromJdn(j), wd = H.weekday(j), len = hj.monthLength(h.y, h.m);
-      const evs = E.on(h.m, h.d, len, h.y);
-      let html = '<div class="today"><header class="binding"><b>تقويم الهادي</b><span>' + esc(st.name) + (st.source === 'hawza' ? ' · حوزة الهدى' : '') + '</span></header>';
-      html += '<div class="pad"><article class="leaf" id="leaf" aria-label="' + H.WEEKDAYS[wd] + ' ' + fmtH(h) + '">' +
-        '<div class="lf-top"><span class="wd">' + H.WEEKDAYS[wd] + '</span><span class="gd">' + fmtG(j) + '</span></div>' +
-        '<div class="lf-day' + (wd === 5 ? ' fri' : '') + '"><span class="moon">' + moonSvg(h.d, 30) + '</span><span class="num">' + ar(h.d) + '</span><span class="mlab">' + moonLabel(h.d, len) + '</span></div>' +
-        '<div class="lf-month"><b>' + H.HIJRI_MONTHS[h.m - 1] + '</b><span>' + ar(h.y) + ' هـ</span></div>';
-      if (evs.length) {
-        html += '<div class="lf-occ">' + evs.map(function (ev) {
-          const tt = splitTitle(ev.title);
-          return '<button class="o ' + typeClass(ev.type) + '" data-a="occAt" data-j="' + j + '" data-title="' + esc(ev.title) + '">' + esc(tt[0]) + (tt[1] ? '<span class="n">' + esc(tt[1]) + '</span>' : '') + '</button>';
-        }).join('') + '</div>';
+      const t = now(), h = hj.fromJdn(t.jdn), ups = upcoming(t.jdn, 400, 6), f = ups[0], tm = dayTimes(t.jdn), notes = dayNotes(h);
+      let html = '<div class="home"><div class="up"><div class="hd"><div><h1 class="d">' + ar(h.d) + '<br>' + (/ /.test(H.HIJRI_MONTHS[h.m - 1]) ? '<span class="m2">' + H.HIJRI_MONTHS[h.m - 1] + '</span>' : H.HIJRI_MONTHS[h.m - 1]) + '</h1><div class="g">' + fmtG(t.jdn, true, false) + (notes.length ? '<br>' + notes.join('، ') : '') + '</div></div>' +
+        '<canvas class="sky-moon" data-moon="118" data-day="' + h.d + '" role="img" aria-label="القمر في اليوم ' + ar(h.d) + '"></canvas></div>';
+      if (f) {
+        const n = f.jdn - t.jdn, tt = splitTitle(f.ev.title), same = ups.filter(function (x) { return x.jdn === f.jdn; }).slice(1);
+        html += '<button class="oc" data-a="occAt" data-j="' + f.jdn + '" data-title="' + esc(f.ev.title) + '"><span class="w">' + (n === 1 && f.ev.night ? 'الليلة' : daysRel(n)) + '</span><span class="o">' + esc(tt[0]) + '</span>' +
+          (same.length ? '<span class="n">' + same.map(function (x) { return 'و' + esc(splitTitle(x.ev.title)[0]); }).join(' ') + '</span>' : '') + '</button>';
       }
-      const nx = upcoming(j + 1, 400, 1)[0];
-      if (nx) {
-        html += '<button class="lf-next ' + typeClass(nx.ev.type) + '" data-a="occAt" data-j="' + nx.jdn + '" data-title="' + esc(nx.ev.title) + '">' +
-          '<span class="r">' + daysRel(nx.jdn - j) + '</span><span class="x">' + esc(splitTitle(nx.ev.title)[0]) + '</span></button>';
-      }
-      const tm = dayTimes(j);
-      html += '<div class="ptab" id="ptab" role="table" aria-label="مواقيت الصلاة">' + PRAYERS.map(function (p) {
-        return '<button class="pc" data-a="prayers" data-k="' + p.k + '" role="cell"><span>' + SHORT[p.k] + '</span><b>' + clockShort(tm[p.k]) + '</b></button>';
-      }).join('') + '</div>' +
-        '<div class="lf-pnote"><span id="pnx">' + (leafOff ? 'مواقيت ' + H.WEEKDAYS[wd] : '') + '</span><span>' + (st.source === 'hawza' ? 'على تقويم الحوزة' : 'حساب جعفري') + '</span></div>' +
-        footLines(j, h, len, wd) + '</article></div>';
-      html += '<nav class="turn" aria-label="التنقل بين الأيام"><button class="p" data-a="leafPrev">→ السابق</button>' +
-        (leafOff ? '<button class="back" data-a="leafToday">العودة لليوم</button>' : '<span class="h">اسحب الورقة</span>') +
-        '<button class="n" data-a="leafNext">التالي ←</button></nav>';
-      const ups = upcoming(t.jdn, 400, 5);
-      if (ups.length) {
-        html += '<div class="sec-h">القادم<button class="link" data-a="allOcc">كل المناسبات</button></div><div class="group">' + ups.map(function (i) {
-          const tt = splitTitle(i.ev.title);
-          return '<button class="row drow ' + typeClass(i.ev.type) + '" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dd"><b>' + ar(i.h.d) + '</b><span>' + H.HIJRI_MONTHS[i.h.m - 1] + '</span></span>' +
-            '<span class="tx"><span class="t">' + esc(tt[0]) + '</span><span class="s">' + fmtG(i.jdn, true, false) + '</span></span><span class="v">' + daysRel(i.jdn - t.jdn) + '</span></button>';
-        }).join('') + '</div>';
-      }
+      html += '</div><button class="low" data-a="prayers" aria-label="مواقيت الصلاة"><span class="cd" id="cd"></span><span class="tm" id="tm">' +
+        HOME.map(function (p) { return '<span><i>' + SHORT[p.k] + '</i><b>' + clockShort(tm[p.k]) + '</b></span>'; }).join('') + '</span></button></div><div class="below">';
+      const sug = suggested(t.jdn);
+      if (sug.length) html += '<div class="sec-h">لهذا اليوم</div><div class="group">' + sug.slice(0, 3).map(duaRow).join('') + '</div>';
+      const rest = ups.slice(1);
+      if (rest.length) html += '<div class="sec-h">بعدها<button class="link" data-a="allOcc">كل المناسبات</button></div><div class="group">' + rest.map(function (i) { return occRow(i, t.jdn); }).join('') + '</div>';
       return html + '</div>';
     },
     mount: function (el) {
+      const m = $('.sky-moon', el); if (m) moonLook(m, lastStars);
       const upd = function () {
-        if (leafOff) return;
-        const np = nextPrayer(), cells = $$('#ptab .pc', el); if (!cells.length) return;
-        cells.forEach(function (x, i) { x.className = 'pc' + (i === np.ni ? ' next' : i <= np.cur ? ' pass' : ''); });
-        const n = $('#pnx', el); if (n) n.innerHTML = '<b>' + np.nx.n + '</b> ' + relText(np.nx.at - np.t.sec);
+        const n = homeNext(), c = $$('#tm > span', el); if (!c.length) return;
+        c.forEach(function (x, i) { x.className = i === n.i ? 'next' : (n.wrap || i < n.i) ? 'pass' : ''; });
+        $('#cd', el).textContent = n.n + ' ' + relText(n.left);
       };
-      upd();
-      this._t = setInterval(upd, 1000);
-      // سحب الورقة: لليمين التالي (مثل تقليب صفحات كتاب عربي)، ولليسار السابق
-      const leaf = $('#leaf', el); if (!leaf) return;
-      let x0 = null, y0 = 0, dx = 0, on = false;
-      leaf.addEventListener('touchstart', function (e) { if (leafBusy) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; }, { passive: true });
-      leaf.addEventListener('touchmove', function (e) {
-        if (x0 === null) return;
-        dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
-        if (!on) { if (Math.abs(dy) > Math.abs(dx) || Math.abs(dx) < 8) { if (Math.abs(dy) > 10) x0 = null; return; } on = true; }
-        leaf.style.transform = 'translateX(' + dx * 0.55 + 'px) rotate(' + (dx / 45).toFixed(2) + 'deg)';
-      }, { passive: true });
-      leaf.addEventListener('touchend', function () {
-        if (x0 === null) return; x0 = null;
-        if (on && Math.abs(dx) > 70) turnLeaf(dx > 0 ? 1 : -1);
-        else { leaf.style.transition = 'transform .25s var(--ease)'; leaf.style.transform = ''; setTimeout(function () { leaf.style.transition = ''; }, 260); }
-      });
+      upd(); this._t = setInterval(upd, 1000);
     },
     unmount: function () { clearInterval(this._t); }
   };
@@ -489,72 +452,58 @@
     grief: function (ev) { return ev.type === 'grief'; },
     other: function (ev) { return ev.type === 'eid' || ev.type === 'ibadah' || ev.type === 'month' || ev.type === 'history'; }
   };
-  // الشهر جدولاً مسطّراً مثل تقويم الحوزة: اليوم، الأسبوع والميلادي، والمناسبات بلونها
+  // شبكة الشهر: كل يوم بقمره
   function gridHtml(y, m) {
-    const t = now(), start = hj.monthStart(y, m), len = hj.monthLength(y, m);
-    let g = '';
+    const t = now(), start = hj.monthStart(y, m), len = hj.monthLength(y, m), lead = (H.weekday(start) + 1) % 7;
+    let g = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map(function (n) { return '<em>' + n + '</em>'; }).join('');
+    for (let i = 0; i < lead; i++) g += '<i></i>';
     for (let d = 1; d <= len; d++) {
-      const j = start + d - 1, evs = E.on(m, d, len, y), wd = H.weekday(j), gg = H.jdnToGreg(j);
-      g += '<button class="dayr' + (wd === 5 ? ' fri' : '') + (j === t.jdn ? ' today' : j < t.jdn ? ' past' : '') + '" data-a="day" data-j="' + j + '" aria-label="' + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + (evs.length ? '، ' + esc(evs[0].title) : '') + '">' +
-        '<span class="hd">' + ar(d) + '</span><span class="wg2"><b>' + H.WEEKDAYS[wd] + '</b><span>' + ar(gg.d) + ' ' + H.GREG_MONTHS[gg.m - 1] + '</span></span>' +
-        '<span class="evs">' + evs.map(function (ev) { return '<span class="ev ' + typeClass(ev.type) + '" style="display:block">' + esc(splitTitle(ev.title)[0]) + '</span>'; }).join('') + (isSalih({ y: y, m: m, d: d }) ? '<span class="sal">يوم صالح</span>' : '') + '</span></button>';
+      const j = start + d - 1, evs = E.on(m, d, len, y);
+      g += '<button class="cell' + (evs.length ? ' has ' + typeClass(evs[0].type) : '') + (j === t.jdn ? ' today' : '') + '" data-a="day" data-j="' + j + '" aria-label="' + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + '، ' + fmtG(j, true, false) + (evs.length ? '، ' + esc(evs[0].title) : '') + '"><canvas data-moon="33" data-day="' + d + '"></canvas>' + ar(d) + '</button>';
     }
     return g;
   }
   function monthHead(y, m) {
-    const start = hj.monthStart(y, m), len = hj.monthLength(y, m);
-    const g1 = H.jdnToGreg(start), g2 = H.jdnToGreg(start + len - 1);
-    const gt = g1.m === g2.m ? H.GREG_MONTHS[g1.m - 1] + ' ' + ar(g1.y) : H.GREG_MONTHS[g1.m - 1] + (g1.y !== g2.y ? ' ' + ar(g1.y) : '') + ' – ' + H.GREG_MONTHS[g2.m - 1] + ' ' + ar(g2.y);
-    return H.HIJRI_MONTHS[m - 1] + ' ' + ar(y) + '<small>' + gt + ' · ' + ar(len) + ' يوماً</small>';
+    const start = hj.monthStart(y, m), g1 = H.jdnToGreg(start), g2 = H.jdnToGreg(start + hj.monthLength(y, m) - 1);
+    return H.HIJRI_MONTHS[m - 1] + ' <span>' + ar(y) + '</span><small>' + H.GREG_MONTHS[g1.m - 1] + (g1.m === g2.m ? '' : ' – ' + H.GREG_MONTHS[g2.m - 1]) + ' ' + ar(g2.y) + '</small>';
   }
   function monthEvents(y, m) {
-    const start = hj.monthStart(y, m), len = hj.monthLength(y, m), t = now();
-    let out = '';
+    const start = hj.monthStart(y, m), len = hj.monthLength(y, m), t = now(), sal = [];
+    let rows = '';
     for (let d = 1; d <= len; d++) {
-      E.on(m, d, len, y).forEach(function (ev) {
-        const j = start + d - 1;
-        const tt = splitTitle(ev.title);
-        out += '<button class="row" data-a="occAt" data-j="' + j + '" data-title="' + esc(ev.title) + '"><span class="dot ' + typeClass(ev.type) + '"></span><div class="tx"><div class="t">' + esc(tt[0]) + '</div><div class="s">' + (tt[1] ? esc(tt[1]) + ' · ' : '') + ar(d) + ' ' + H.HIJRI_MONTHS[m - 1] + ' · ' + fmtG(j, true, false) + '</div></div><div class="v">' + (j >= t.jdn ? daysRel(j - t.jdn) : '') + '</div></button>';
-      });
+      if (isSalih({ y: y, m: m, d: d })) sal.push(ar(d));
+      E.on(m, d, len, y).forEach(function (ev) { rows += occRow({ jdn: start + d - 1, h: { y: y, m: m, d: d }, ev: ev }, t.jdn); });
     }
-    return out;
+    return (rows ? '<div class="sec-h">مناسبات الشهر</div><div class="group">' + rows + '</div>' : '<p class="note">لا مناسبات في هذا الشهر.</p>') +
+      (sal.length ? '<div class="sec-h">الأيام الصالحة</div><p class="note" style="margin-top:2px;color:#fff;font-size:17px">' + sal.join('، ') + '</p>' : '');
   }
   SCREENS.cal = {
-    title: 'التقويم',
-    actions: function () { return calMode === 'month' ? '<button class="navbtn" data-a="adjustMonth" aria-label="ضبط بداية الشهر">' + ic('adjust') + '</button>' : ''; },
+    title: 'التقويم', noLarge: true,
     render: function () {
-      if (!calYM) { const h = hj.fromJdn(now().jdn); calYM = { y: h.y, m: h.m }; }
-      let html = '<div class="seg" role="group" aria-label="العرض"><button data-a="calMode" data-v="month" aria-pressed="' + (calMode === 'month') + '">الشهر</button><button data-a="calMode" data-v="occ" aria-pressed="' + (calMode === 'occ') + '">المناسبات</button></div>';
-      if (calMode === 'month') {
-        const y = calYM.y, m = calYM.m;
-        html += '<div class="mhead"><button class="navbtn" data-a="mPrev" aria-label="الشهر السابق">' + ic('prev') + '</button><div class="n" id="mTitle">' + monthHead(y, m) + '</div><button class="navbtn" data-a="mNext" aria-label="الشهر التالي">' + ic('next') + '</button></div>' +
-          '<div class="gwrap" id="gwrap"><div class="grid" id="grid">' + gridHtml(y, m) + '</div></div>' +
-          '<div class="hint-swipe">اسحب يميناً للشهر التالي ويساراً للسابق</div>';
-        if (st.source === 'hawza' && CD.HAWZA[y + '-' + m] == null && st.overrides[y + '-' + m] == null) {
-          html += '<p class="note warnline">بداية هذا الشهر تقديرية حتى تُعلن الرؤية، ويتحدث تلقائياً عند نزول تقويم الحوزة.</p>';
-        }
-      } else {
-        const t = now();
-        const items = upcoming(t.jdn, 370, 150, FILTERS[occFilter]);
-        html += '<div class="chips" role="group" aria-label="تصفية">' + [['all', 'الكل'], ['joy', 'أفراح'], ['grief', 'أحزان'], ['other', 'أعياد وعبادات']].map(function (f) {
-          return '<button class="chip" data-a="filter" data-f="' + f[0] + '" aria-pressed="' + (occFilter === f[0]) + '">' + f[1] + '</button>';
-        }).join('') + '</div>';
-        let last = '', open = false;
-        items.forEach(function (i) {
-          const key = i.h.y + '-' + i.h.m;
-          if (key !== last) { if (open) html += '</div>'; html += '<div class="sec-h">' + H.HIJRI_MONTHS[i.h.m - 1] + ' ' + ar(i.h.y) + '</div><div class="group">'; last = key; open = true; }
-          const tt = splitTitle(i.ev.title);
-          html += '<button class="row drow ' + typeClass(i.ev.type) + '" data-a="occAt" data-j="' + i.jdn + '" data-title="' + esc(i.ev.title) + '"><span class="dd"><b>' + ar(i.h.d) + '</b><span>' + H.WEEKDAYS[H.weekday(i.jdn)] + '</span></span><span class="tx"><span class="t">' + esc(tt[0]) + '</span><span class="s">' + (tt[1] ? esc(tt[1]) + ' · ' : '') + fmtG(i.jdn, false, H.jdnToGreg(i.jdn).y !== H.jdnToGreg(t.jdn).y) + '</span></span><span class="v">' + daysRel(i.jdn - t.jdn) + '</span></button>';
-        });
-        if (open) html += '</div>';
-        if (!items.length) html += '<div class="empty">لا توجد مناسبات</div>';
+      const t = now();
+      if (!calYM) { const h = hj.fromJdn(t.jdn); calYM = { y: h.y, m: h.m }; }
+      const y = calYM.y, m = calYM.m, month = calMode === 'month';
+      let html = month ? '<div class="mh"><h1 class="n large-n" id="mTitle" style="font-weight:300;margin:0">' + monthHead(y, m) + '</h1><button class="glassbtn" data-a="mPrev" aria-label="الشهر السابق">' + ic('prev') + '</button><button class="glassbtn" data-a="mNext" aria-label="الشهر التالي">' + ic('next') + '</button></div>'
+        : '<div class="large"><h1>المناسبات</h1></div>';
+      html += '<div class="seg" role="group" aria-label="العرض"><button data-a="calMode" data-v="month" aria-pressed="' + month + '">الشهر</button><button data-a="calMode" data-v="occ" aria-pressed="' + !month + '">المناسبات</button></div>';
+      if (month) {
+        html += '<div class="gwrap" id="gwrap"><div class="grid" id="grid">' + gridHtml(y, m) + '</div></div>';
+        if (st.source === 'hawza' && CD.HAWZA[y + '-' + m] == null && st.overrides[y + '-' + m] == null) html += '<p class="note warnline">بداية هذا الشهر تقديرية حتى تُعلن الرؤية، ويتحدث تلقائياً عند نزول تقويم الحوزة.</p>';
+        return html + monthEvents(y, m) + '<button class="btn ghost" data-a="adjustMonth">ضبط بداية الشهر</button>';
       }
-      return html;
+      html += '<div class="chips" role="group" aria-label="تصفية">' + [['all', 'الكل'], ['joy', 'أفراح'], ['grief', 'أحزان'], ['other', 'أعياد وعبادات']].map(function (f) {
+        return '<button class="chip" data-a="filter" data-f="' + f[0] + '" aria-pressed="' + (occFilter === f[0]) + '">' + f[1] + '</button>';
+      }).join('') + '</div>';
+      let last = '', yr = H.jdnToGreg(t.jdn).y;
+      upcoming(t.jdn, 370, 150, FILTERS[occFilter]).forEach(function (i) {
+        const key = i.h.y + '-' + i.h.m;
+        if (key !== last) { html += (last ? '</div>' : '') + '<div class="sec-h">' + H.HIJRI_MONTHS[i.h.m - 1] + ' ' + ar(i.h.y) + '</div><div class="group">'; last = key; }
+        html += occRow(i, t.jdn, H.jdnToGreg(i.jdn).y !== yr);
+      });
+      return html + (last ? '</div>' : '<div class="empty">لا توجد مناسبات</div>');
     },
     mount: function (el) {
       const wrap = $('#gwrap', el); if (!wrap) return;
-      const td = $('.dayr.today', el), c = $('.content', el);
-      if (td && c && c.scrollTop === 0) c.scrollTop = Math.max(0, td.offsetTop - c.clientHeight / 2);
       let x0 = null, y0 = 0;
       wrap.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
       wrap.addEventListener('touchmove', function (e) {
@@ -582,7 +531,7 @@
     g.classList.add('anim'); g.style.transform = 'translateX(' + out * 40 + '%)'; g.style.opacity = '0';
     setTimeout(function () {
       g.classList.remove('anim');
-      g.innerHTML = gridHtml(calYM.y, calYM.m);
+      g.innerHTML = gridHtml(calYM.y, calYM.m); window.Sky.paint(g);
       $('#mTitle', el).innerHTML = monthHead(calYM.y, calYM.m);
       g.style.transform = 'translateX(' + (-out) * 40 + '%)';
       requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -605,25 +554,23 @@
   /* ---------- الأدعية ---------- */
   const duaCache = {};
   function duaRow(x) {
-    return '<button class="row" data-a="dua" data-id="' + x.id + '"><div class="tx"><div class="t">' + x.title + '</div><div class="s">' + x.when + '</div></div>' + (x.src ? '' : '<span class="badge">قريباً</span>') + ic('fwd', 'chev') + '</button>';
+    return '<button class="row" data-a="dua" data-id="' + x.id + '"><span class="tx"><span class="t">' + x.title + '</span>' + (x.when ? '<span class="s">' + x.when + '</span>' : '') + '</span>' + (x.src ? '' : '<span class="badge">قريباً</span>') + '</button>';
   }
   SCREENS.duas = {
     title: 'الأدعية والزيارات',
     render: function () {
-      const t = now(), h = hj.fromJdn(t.jdn), c = { wd: H.weekday(t.jdn), m: h.m, d: h.d, titles: E.on(h.m, h.d, hj.monthLength(h.y, h.m), h.y).map(function (e) { return e.title; }) };
-      const sug = DUAS.filter(function (x) { return window.DUAS_SUGGESTED(x, c); });
-      let html = '';
-      if (sug.length) html += '<div class="sec-h">مقترح لليوم</div><div class="group">' + sug.map(duaRow).join('') + '</div>';
+      const t = now().jdn, today = suggested(t), sug = today.length ? today : suggested(t + 1), f = sug[0];
+      let html = f ? '<button class="feat" data-a="dua" data-id="' + f.id + '"><span class="w">' + (today.length ? 'لهذا اليوم' : 'لغدٍ') + '</span><span class="o">' + f.title + '</span><span class="n">' + (f.when || '') + '</span></button>' : '';
+      if (sug.length > 1) html += '<div class="group">' + sug.slice(1).map(duaRow).join('') + '</div>';
       html += '<div class="sec-h">الأدعية</div><div class="group">' + DUAS.filter(function (x) { return x.kind === 'dua'; }).map(duaRow).join('') + '</div>';
       html += '<div class="sec-h">الزيارات</div><div class="group">' + DUAS.filter(function (x) { return x.kind === 'ziyara'; }).map(duaRow).join('') + '</div>';
-      html += '<div class="sec-h">التسبيح</div><div class="group"><button class="row" data-a="tasbih"><div class="tx"><div class="t">تسبيح الزهراء (ع)</div><div class="s">٣٤ تكبيرة، ٣٣ تحميدة، ٣٣ تسبيحة</div></div>' + ic('fwd', 'chev') + '</button></div>';
-      return html.replace('٣٤ تكبيرة، ٣٣ تحميدة، ٣٣ تسبيحة', ar(34) + ' تكبيرة، ' + ar(33) + ' تحميدة، ' + ar(33) + ' تسبيحة');
+      return html + '<div class="sec-h">التسبيح</div><div class="group"><button class="row" data-a="tasbih"><span class="tx"><span class="t">تسبيح الزهراء (ع)</span><span class="s">' + ar(34) + ' تكبيرة، ' + ar(33) + ' تحميدة، ' + ar(33) + ' تسبيحة</span></span></button></div>';
     }
   };
   SCREENS.reader = {
     title: function (p) { const d = DUAS.filter(function (x) { return x.id === p.id; })[0]; return d ? d.title : ''; },
     sub: function (p) { const d = DUAS.filter(function (x) { return x.id === p.id; })[0]; return d ? d.when : ''; },
-    actions: function () { return '<button class="navbtn" data-a="fontSheet" aria-label="حجم الخط">' + ic('text') + '</button>'; },
+    actions: function () { return '<button class="glassbtn" data-a="fontSheet" aria-label="حجم الخط">' + ic('text') + '</button>'; },
     render: function (p) {
       const d = DUAS.filter(function (x) { return x.id === p.id; })[0];
       if (!d || !d.src) return '<div class="empty"><b>النص لم يُضف بعد</b>نضيف نصوص الأدعية من مصادر موثوقة فقط، حتى ما يكون فيها أي خطأ. هذا الدعاء في الطريق.</div>';
@@ -656,15 +603,9 @@
   SCREENS.more = {
     title: 'المزيد',
     render: function () {
-      const row = function (a, i, t, s) { return '<button class="row" data-a="' + a + '"><div class="tx"><div class="t">' + t + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>' + ic('fwd', 'chev') + '</button>'; };
-      return '<div class="sec-h">الأدوات</div><div class="group">' +
-        row('qibla', 'compass', 'القبلة', 'اتجاه القبلة من موقعك') +
-        row('tasbih', 'beads', 'المسبحة', 'تسبيح الزهراء (ع) وعدّاد حر') +
-        row('notify', 'bell', 'التنبيهات', 'الأذان والمناسبات') +
-        '<a class="row" href="widget/"><div class="tx"><div class="t">ويدجت الآيفون</div><div class="s">المناسبة القادمة على الشاشة الرئيسية</div></div>' + ic('fwd', 'chev') + '</a>' +
-        '</div><div class="sec-h">التطبيق</div><div class="group">' +
-        row('settings', 'gear', 'الإعدادات', 'المرجع، المدينة، الأرقام، المواقيت') +
-        row('about', 'info', 'عن التطبيق', '') + '</div>';
+      return '<div class="tiles"><button data-a="qibla">' + ic('compass') + 'القبلة</button><button data-a="tasbih">' + ic('moon') + 'المسبحة</button><a href="widget/">' + ic('widget') + 'الويدجت</a></div>' +
+        '<div class="sec-h">التنبيهات</div><div class="group"><button class="row" data-a="notify"><span class="tx"><span class="t">الأذان والمناسبات</span></span><span class="v">' + (lo.notify.enabled ? 'مفعّلة' : 'غير مفعّلة') + '</span>' + ic('fwd', 'chev') + '</button></div>' +
+        SCREENS.settings.render() + '<div class="sec-h">التطبيق</div><div class="group"><button class="row" data-a="about"><span class="tx"><span class="t">عن التطبيق</span></span></button></div>';
     }
   };
 
@@ -675,43 +616,36 @@
     const b = Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / r;
     return (b + 360) % 360;
   }
-  function dialSvg(bearing) {
-    let ticks = '';
-    for (let a = 0; a < 360; a += 10) {
-      const long = a % 90 === 0, r1 = long ? 128 : 134, rad = (a - 90) * Math.PI / 180;
-      ticks += '<line x1="' + (150 + Math.cos(rad) * r1).toFixed(1) + '" y1="' + (150 + Math.sin(rad) * r1).toFixed(1) + '" x2="' + (150 + Math.cos(rad) * 142).toFixed(1) + '" y2="' + (150 + Math.sin(rad) * 142).toFixed(1) + '" stroke="currentColor" stroke-opacity="' + (long ? '.7' : '.3') + '" stroke-width="' + (long ? 2.5 : 1.5) + '"/>';
-    }
-    const lab = function (a, t) { const rad = (a - 90) * Math.PI / 180; return '<text x="' + (150 + Math.cos(rad) * 110).toFixed(1) + '" y="' + (150 + Math.sin(rad) * 110 + 6).toFixed(1) + '" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor" fill-opacity="' + (a === 0 ? '1' : '.55') + '">' + t + '</text>'; };
-    const rad = (bearing - 90) * Math.PI / 180, kx = 150 + Math.cos(rad) * 82, ky = 150 + Math.sin(rad) * 82;
-    return '<svg viewBox="0 0 300 300" aria-hidden="true"><g class="rose" id="rose">' +
-      '<circle cx="150" cy="150" r="146" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>' + ticks + lab(0, 'ش') + lab(90, 'شر') + lab(180, 'ج') + lab(270, 'غ') +
-      '<line x1="150" y1="150" x2="' + kx.toFixed(1) + '" y2="' + ky.toFixed(1) + '" stroke="var(--spot)" stroke-width="4"/>' +
-      '<rect x="' + (kx - 13).toFixed(1) + '" y="' + (ky - 13).toFixed(1) + '" width="26" height="26" rx="4" fill="#141414" stroke="var(--spot)" stroke-width="3" transform="rotate(' + bearing.toFixed(1) + ' ' + kx.toFixed(1) + ' ' + ky.toFixed(1) + ')"/>' +
-      '<circle cx="150" cy="150" r="6" fill="var(--ink)"/></g>' +
-      '<path d="M150 2 l9 16 h-18z" fill="var(--ink)"/></svg>';
+  // قرص القبلة: نجمة على الأفق جهة الكعبة، والحروف تبقى معتدلة مع الدوران
+  function dialSvg(b) {
+    let k = '';
+    for (let a = 0; a < 360; a += 5) { const m = a % 90 === 0; k += '<line x1="160" y1="' + (m ? 6 : 10) + '" x2="160" y2="20" stroke="#fff" stroke-opacity="' + (m ? .95 : .38) + '" stroke-width="' + (m ? 2 : 1.2) + '" stroke-linecap="round" transform="rotate(' + a + ' 160 160)"/>'; }
+    return '<svg viewBox="0 0 320 320" aria-hidden="true"><defs><linearGradient id="bm" gradientUnits="userSpaceOnUse" x1="160" y1="160" x2="160" y2="34"><stop offset="0" stop-color="#ffdca0" stop-opacity="0"/><stop offset="1" stop-color="#ffdca0" stop-opacity=".62"/></linearGradient><radialGradient id="gw"><stop offset="0" stop-color="#ffe6b4" stop-opacity=".9"/><stop offset=".3" stop-color="#ffd394" stop-opacity=".35"/><stop offset="1" stop-color="#ffd394" stop-opacity="0"/></radialGradient></defs><g id="rose">' + k +
+      [['ش', 0], ['ق', 90], ['ج', 180], ['غ', 270]].map(function (l) { return '<text class="ql" data-b="' + l[1] + '" x="160" y="47" text-anchor="middle" fill="#fff" fill-opacity="' + (l[1] ? .62 : 1) + '" font-size="17" transform="' + labelT(l[1], 0) + '">' + l[0] + '</text>'; }).join('') +
+      '<g transform="rotate(' + b.toFixed(1) + ' 160 160)"><path d="M160 160L139 34Q160 28 181 34Z" fill="url(#bm)"/><circle cx="160" cy="13" r="46" fill="url(#gw)"/><circle cx="160" cy="13" r="8" fill="#fff3d6"/></g></g><circle cx="160" cy="160" r="4" fill="#fff"/></svg>';
   }
+  function labelT(b, heading) { return 'rotate(' + b + ' 160 160) rotate(' + (heading - b).toFixed(1) + ' 160 41)'; }
   SCREENS.qibla = {
-    title: 'القبلة',
+    title: 'القبلة', veil: 0.8,
     render: function () {
-      const b = qiblaBearing(st.lat, st.lng);
-      return '<div class="qibla"><div class="dial" id="dial">' + dialSvg(b) + '</div></div>' +
-        '<div class="qdeg" id="qdeg">' + ar(Math.round(b)) + '°</div><div class="qsub" id="qsub">اتجاه القبلة من الشمال · ' + esc(st.name) + '</div>' +
-        '<button class="btn" data-a="compass" id="cbtn">تشغيل البوصلة</button>' +
-        '<p class="note">بدون البوصلة: وجّه أعلى الجوال نحو الشمال، والسهم الأخضر يدلّك على القبلة. مع البوصلة يدور القرص مع جوالك. ضع الجوال مسطحاً وبعيداً عن المعادن.</p>';
+      const b = qiblaBearing(st.lat, st.lng), d = ar(Math.round(b)) + '°';
+      return '<div class="qibla"><div class="dial" id="dial">' + dialSvg(b) + '</div></div><div class="qdeg" id="qdeg" role="status">' + d + ' من الشمال</div><div class="qsub" id="qsub">من ' + esc(st.name) + '</div>' +
+        '<button class="btn" data-a="compass" id="cbtn">تشغيل البوصلة</button><p class="note" style="text-align:center">ضع الجوال مسطحاً وبعيداً عن المعادن، ولفّ حتى تصير النجمة في الأعلى.</p>';
     },
     mount: function (el) {
       const self = this, b = qiblaBearing(st.lat, st.lng);
       self._h = function (e) {
-        let heading = null;
-        if (typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
-        else if (e.absolute && typeof e.alpha === 'number') heading = 360 - e.alpha;
-        if (heading == null) return;
-        const rose = $('#rose', el); if (!rose) return;
-        rose.style.transform = 'rotate(' + (-heading) + 'deg)'; rose.style.transformOrigin = '50% 50%';
-        const diff = Math.abs(((b - heading + 540) % 360) - 180);
-        el.classList.toggle('aligned', diff < 4);
-        $('#qsub', el).textContent = diff < 4 ? 'أنت باتجاه القبلة' : 'لفّ ' + (((b - heading + 360) % 360) < 180 ? 'يميناً' : 'يساراً') + ' ' + ar(Math.round(diff)) + '°';
-        if (diff < 4 && !self._buzz) { vib(20); self._buzz = true; } else if (diff >= 4) self._buzz = false;
+        let hd = null;
+        if (typeof e.webkitCompassHeading === 'number') hd = e.webkitCompassHeading;
+        else if (e.absolute && typeof e.alpha === 'number') hd = 360 - e.alpha;
+        const rose = $('#rose', el); if (hd == null || !rose) return;
+        rose.setAttribute('transform', 'rotate(' + (-hd).toFixed(1) + ' 160 160)');
+        $$('.ql', el).forEach(function (l) { l.setAttribute('transform', labelT(+l.dataset.b, hd)); });
+        const turn = (b - hd + 360) % 360, diff = Math.min(turn, 360 - turn), ok = diff < 4;
+        el.classList.toggle('aligned', ok);
+        $('#qdeg', el).textContent = ok ? 'أنت باتجاه القبلة' : 'لِفّ ' + (turn < 180 ? 'يميناً' : 'يساراً') + ' ' + ar(Math.round(diff)) + '°';
+        $('#qsub', el).textContent = 'القبلة ' + ar(Math.round(b)) + '° من ' + st.name;
+        if (ok && !self._buzz) { vib(20); self._buzz = true; } else if (!ok) self._buzz = false;
       };
     },
     unmount: function () {
@@ -723,7 +657,7 @@
     const go = function () {
       window.addEventListener('deviceorientationabsolute', h, true);
       window.addEventListener('deviceorientation', h, true);
-      const btn = $('#cbtn'); if (btn) { btn.textContent = 'البوصلة تعمل'; btn.classList.add('ghost'); }
+      const btn = $('#cbtn'); if (btn) { btn.remove(); }
     };
     if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
       DeviceOrientationEvent.requestPermission().then(function (r) { if (r === 'granted') go(); else { const s = $('#qsub'); if (s) s.textContent = 'لم يُسمح بالوصول إلى البوصلة'; } }).catch(function () { const s = $('#qsub'); if (s) s.textContent = 'البوصلة غير متاحة على هذا الجهاز'; });
@@ -738,48 +672,37 @@
     for (let i = 0; i < ZAHRA.length; i++) { if (left < ZAHRA[i].n) return { i: i, c: left }; left -= ZAHRA[i].n; }
     return { i: 3, c: 0 };
   }
+  // القمر يمتلئ مع العدّ: محاق عند الصفر وبدر عند الاكتمال
+  const fillDay = function (f) { return 0.5 + 14.27 * (f <= 0 ? 0 : 0.1 + 0.9 * f); };
   SCREENS.tasbih = {
-    title: 'المسبحة',
+    title: 'المسبحة', full: true, veil: 0.6,
+    actions: function () { return '<button class="glassbtn" data-a="treset" aria-label="تصفير العدّاد">' + ic('reset') + '</button>'; },
     render: function () {
-      const T = lo.tasbih;
-      return '<div class="seg" role="group" aria-label="النوع"><button data-a="tmode" data-v="zahra" aria-pressed="' + (T.mode === 'zahra') + '">تسبيح الزهراء (ع)</button><button data-a="tmode" data-v="free" aria-pressed="' + (T.mode === 'free') + '">عدّاد حر</button></div>' +
-        '<div class="beads"><button class="tap" id="tap" aria-label="سبّح"><svg viewBox="0 0 100 100"><circle class="ring" cx="50" cy="50" r="45"/><circle class="prog" id="prog" cx="50" cy="50" r="45" stroke-dasharray="282.7" stroke-dashoffset="282.7"/></svg><div class="face" id="face"></div></button></div>' +
-        (T.mode === 'zahra' ? '<div class="phases" id="phases"></div>' :
-          '<div class="chips" style="justify-content:center">' + [33, 100, 0].map(function (n) { return '<button class="chip" data-a="ttarget" data-v="' + n + '" aria-pressed="' + (T.target === n) + '">' + (n ? ar(n) : 'بلا حد') + '</button>'; }).join('') + '</div>') +
-        '<button class="btn ghost" data-a="treset" id="treset">تصفير</button>';
+      const T = lo.tasbih, z = T.mode === 'zahra';
+      return '<div class="seg" style="margin-top:6px" role="group" aria-label="النوع"><button data-a="tmode" data-v="zahra" aria-pressed="' + z + '">تسبيح الزهراء (ع)</button><button data-a="tmode" data-v="free" aria-pressed="' + !z + '">عدّاد حر</button></div>' +
+        (z ? '' : '<div class="chips">' + [33, 100, 0].map(function (n) { return '<button class="chip" data-a="ttarget" data-v="' + n + '" aria-pressed="' + (T.target === n) + '">' + (n ? ar(n) : 'بلا حد') + '</button>'; }).join('') + '</div>') +
+        '<button class="tap" id="tap"><canvas id="tmoon"></canvas><span class="num" id="tnum"></span><span class="say" id="tsay"></span>' + (z ? '<span class="tm" id="phases"></span>' : '<span style="margin-top:auto"></span>') + '<span class="hint" id="thint">المس الشاشة للتسبيح</span></button>';
     },
     mount: function (el) {
       const paint = function () {
-        const T = lo.tasbih, face = $('#face', el), prog = $('#prog', el);
-        if (!face) return;
-        let frac = 0;
+        const T = lo.tasbih; let f = 0, num, say;
         if (T.mode === 'zahra') {
-          const s = zahraState(T.z);
-          if (s.i === 3) { face.innerHTML = '<span>تقبّل الله</span><small>اكتمل التسبيح</small>'; frac = 1; }
-          else { face.innerHTML = '<b>' + ar(s.c) + '</b><span>' + ZAHRA[s.i].t + '</span><small>من ' + ar(ZAHRA[s.i].n) + '</small>'; frac = T.z / 100; }
-          $('#phases', el).innerHTML = ZAHRA.map(function (p, i) { return '<span class="' + (i === s.i ? 'on' : i < s.i ? 'done' : '') + '">' + p.t + ' ' + ar(p.n) + '</span>'; }).join('');
+          const s = zahraState(T.z), end = s.i === 3; f = T.z / 100; num = end ? 100 : s.c; say = end ? 'تقبّل الله' : ZAHRA[s.i].t;
+          $('#phases', el).innerHTML = ZAHRA.map(function (p, i) { return '<span class="' + (i === s.i ? 'next' : i < s.i ? 'pass' : '') + '"><i>' + p.t + '</i><b>' + (i === s.i ? ar(s.c) + ' من ' : '') + ar(p.n) + '</b></span>'; }).join('');
+          $('#thint', el).textContent = end ? 'اكتمل التسبيح' : 'المس الشاشة للتسبيح';
         } else {
-          face.innerHTML = '<b>' + ar(T.free) + '</b>' + (T.target ? '<small>من ' + ar(T.target) + '</small>' : '<small>تسبيحة</small>');
-          frac = T.target ? (T.free % T.target) / T.target : 0;
-          if (T.target && T.free > 0 && T.free % T.target === 0) frac = 1;
+          const g = T.target || 100, r = T.free % g; f = T.free > 0 && r === 0 ? 1 : r / g; num = T.free; say = T.target ? 'من ' + ar(T.target) : '';
         }
-        prog.style.strokeDashoffset = (282.7 * (1 - frac)).toFixed(1);
+        $('#tnum', el).textContent = ar(num); $('#tsay', el).textContent = say;
+        window.Sky.moon($('#tmoon', el), 230, fillDay(f), 0.3);
       };
       paint();
       $('#tap', el).addEventListener('click', function () {
         const T = lo.tasbih;
-        if (T.mode === 'zahra') {
-          if (T.z >= 100) return;
-          T.z++;
-          const s = zahraState(T.z);
-          if (s.c === 0 || T.z === 100) vib([30, 60, 30]); else vib(8);
-        } else {
-          T.free++;
-          if (T.target && T.free % T.target === 0) vib([30, 60, 30]); else vib(8);
-        }
+        if (T.mode === 'zahra') { if (T.z >= 100) return; T.z++; vib(zahraState(T.z).c === 0 || T.z === 100 ? [30, 60, 30] : 8); }
+        else { T.free++; vib(T.target && T.free % T.target === 0 ? [30, 60, 30] : 8); }
         saveLo(); paint();
       });
-      this._paint = paint;
     }
   };
 
@@ -898,8 +821,8 @@
       const sw = function (a, k, label, on) { return '<label class="row"><div class="tx"><div class="t">' + label + '</div></div><span class="sw"><input type="checkbox" data-a="' + a + '"' + (k ? ' data-k="' + k + '"' : '') + (on ? ' checked' : '') + '><i></i></span></label>'; };
       let html = '';
       if (N.enabled) {
-        html += '<div class="card"><div class="t" style="font-weight:700">التنبيهات مفعّلة</div><div class="s" id="nStatus" style="color:var(--muted);font-size:14px">' + statusText() + '</div>' +
-          '<div class="btnrow"><button class="btn ghost" data-a="nTest">تنبيه تجريبي</button><button class="btn ghost" data-a="nOff">إيقاف</button></div></div>';
+        html += '<p class="note" id="nStatus">' + statusText() + '</p>' +
+          '<div class="btnrow"><button class="btn ghost" data-a="nTest">تنبيه تجريبي</button><button class="btn ghost" data-a="nOff">إيقاف</button></div>';
       } else {
         html += '<p class="note" style="margin-top:4px">يرسل لك التطبيق تنبيه الأذان في وقته بالضبط، وتذكير المناسبات قبلها بالمدة اللي تختارها، حتى والتطبيق مقفل.</p>';
         if (isIOS && !isStandalone()) html += '<p class="note warnline">على الآيفون: أضف التطبيق للشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية)، وافتحه من الأيقونة، ثم فعّل التنبيهات.</p>';
@@ -970,16 +893,12 @@
     switch (a) {
       case 'tab': {
         const k = el.dataset.t;
-        if (k === tab && k === 'today' && leafOff) { leafOff = 0; refresh(); }
-        else if (k === tab) { if (stacks[k].length > 1) { stacks[k] = [stacks[k][0]]; showTab(k, true); } else { const c = $('.content', cur.el); c.scrollTo({ top: 0, behavior: 'smooth' }); } }
+        if (k === tab) { if (stacks[k].length > 1) { stacks[k] = [stacks[k][0]]; showTab(k, true); } else { const c = $('.content', cur.el); c.scrollTo({ top: 0, behavior: 'smooth' }); } }
         else showTab(k, true);
         vib(5);
         break;
       }
       case 'back': pop(); break;
-      case 'leafNext': turnLeaf(1); break;
-      case 'leafPrev': turnLeaf(-1); break;
-      case 'leafToday': leafOff = 0; refresh(); break;
       case 'closeSheet': closeSheet(); break;
       case 'occ0': { const u = upcoming(now().jdn, 400, 1)[0]; if (u) occSheet(u); break; }
       case 'occAt': {
@@ -1019,7 +938,8 @@
       case 'tmode': lo.tasbih.mode = el.dataset.v; saveLo(); refresh(); break;
       case 'ttarget': lo.tasbih.target = +el.dataset.v; saveLo(); refresh(); break;
       case 'treset': {
-        if (el.dataset.confirm !== '1') { el.dataset.confirm = '1'; el.textContent = 'اضغط مرة ثانية للتصفير'; setTimeout(function () { if (el.isConnected) { el.dataset.confirm = ''; el.textContent = 'تصفير'; } }, 2500); break; }
+        const h = $('#thint');
+        if (el.dataset.confirm !== '1') { el.dataset.confirm = '1'; const old = h ? h.textContent : ''; if (h) h.textContent = 'اضغط التصفير مرة ثانية للتأكيد'; setTimeout(function () { if (el.isConnected) { el.dataset.confirm = ''; if (h) h.textContent = old; } }, 2500); break; }
         if (lo.tasbih.mode === 'zahra') lo.tasbih.z = 0; else lo.tasbih.free = 0;
         saveLo(); vib(15); refresh(); break;
       }
@@ -1058,13 +978,19 @@
   }
 
   /* ---------- التشغيل ---------- */
-  $('.tabbar').innerHTML = TABS.map(function (t) { return '<button data-a="tab" data-t="' + t.k + '">' + t.n + '</button>'; }).join('');
+  $('.tabbar').innerHTML = TABS.map(function (t) { return '<button data-a="tab" data-t="' + t.k + '" aria-label="' + t.n + '">' + ic(t.i) + '</button>'; }).join('');
+  paintSky();
   showTab('today', false);
+  { const r0 = paintSky(true); if (r0) lastStars = r0.stars; }
+  setInterval(paintSky, 30000);
+  window.addEventListener('resize', function () { paintSky(); });
+  setTimeout(function () { window.Sky.warm(230); }, 1800);
   // تجديد عند تغيّر اليوم أو العودة للتطبيق
   let lastDay = now().jdn;
   setInterval(function () { const d = now().jdn; if (d !== lastDay) { lastDay = d; if (!sheetOpen) refresh(); } }, 30000);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
+    paintSky();
     if (now().jdn !== lastDay) { lastDay = now().jdn; refresh(); }
     if (lo.notify.enabled && Date.now() - (lo.notify.lastSync || 0) > 6 * 3600000) scheduleSync();
   });
