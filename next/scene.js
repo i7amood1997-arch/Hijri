@@ -34,7 +34,7 @@
   L.scrubbing = function () { return !!(scrub || back); };
   function shape(p) { p = ((p % 1) + 1) % 1; const m = 0.035; return p < 0.5 ? m + p * (0.5 - m) / 0.5 : 0.5 + (p - 0.5) * (0.5 - m) / 0.5; }
   L.resize = function () {
-    const cv = document.getElementById('w'); L.vw = root.innerWidth; L.vh = Math.max(cv.clientHeight, root.innerHeight);
+    const cv = document.getElementById('w'); L.vw = root.innerWidth; L.vh = cv.clientHeight || root.innerHeight;
     if (W) W.resize(L.vw, L.vh, Math.min(root.__DPR || 2.25, root.devicePixelRatio || 1));
   };
   L.introDone = function () { return clock() - T1 >= intro; };
@@ -53,7 +53,7 @@
     if (W) {
       const S = W.s, a = Math.abs(((L.off % 360) + 540) % 360 - 180), hh = clamp(1 - a / 14, 0, 1), ip = still ? 1 : ease((t - T1 - 0.1) / 2.1);
       S.sunEl = World.sunElevation(L.hour, src.times.dhuhr, src.lat, src.doy); S.sunAz = 7.5 * Math.tanh((src.times.dhuhr - L.hour) * 0.9);
-      W.F = C.F; S.pitch = Math.atan((Math.max(-1.1, C.hy - sy) - 0.5) / C.F); S.yaw = C.yaw + wq * L.off * R; S.cover = C.cover; S.scrim = C.scrim * (1 - clamp(sy * 2, 0, 1)); S.solid = C.solid; S.spec = 1 - clamp(sy * 2.2, 0, 1); S.disc = C.disc * S.spec * clamp((25 - S.sunEl) / 8, 0, 1); S.mi = C.mi * S.spec; S.beam = C.beam * (0.75 + 1.25 * hh * hh);
+      W.F = C.F; S.pitch = Math.atan((Math.max(-1.1, C.hy - sy) - 0.5) / C.F); S.yaw = C.yaw + wq * L.off * R; S.cover = C.cover; S.scrim = C.scrim * (1 - clamp(sy * 2, 0, 1)); S.solid = C.solid; S.spec = 1 - clamp(sy * 2.2, 0, 1); S.disc = C.disc * S.spec * clamp((15 - S.sunEl) / 7, 0, 1); S.mi = C.mi * S.spec; S.beam = C.beam * (0.75 + 1.25 * hh * hh);
       const base = src.phase(null); let ph = shape(base); if (wm > 0 && L.monthX != null) ph = mix(ph, shape(src.phase(L.monthX)), wm); if (wt > 0 && L.fill != null) ph = mix(ph, 0.5 * (L.fill > 0 ? 0.05 + 0.95 * L.fill : 0.025), wt); S.phase = ph;
       S.moon.x = C.mx; S.moon.y = C.my - sy + Math.sin(t * 0.35) * 0.0016 + (1 - ip) * 0.3; S.moon.r = C.mr * (1 + pu * 0.022); S.moon.a = C.ma * ip; S.moon.lx = C.lx; S.moon.ly = C.ly - sy; S.spin = (wm && L.monthX != null ? (L.monthX - src.jdn) * 0.018 * wm : 0) + Math.sin(t * 0.12) * 0.025; S.glow = 1 + pu * 1.5;
       const se = t - L.shoot, au = (t % 23) / 1.1; S.shootT = se > 0 && se < 1.1 ? se / 1.1 : !wt && au < 1 && t > 6 ? au : 0; S.shoot = [L.vw / L.vh * 0.94, 0.95];
@@ -77,6 +77,8 @@
     const cv = document.getElementById('w'); try { W = root.World(cv, base); } catch (e) { W = null; }
     L.ok = !!W; L.world = W; if (!W) { const c2 = cv.cloneNode(); cv.replaceWith(c2); sky = function () { fallback(c2); }; }
     L.resize(); root.addEventListener('resize', L.resize);
+    // الآيفون يعلن الارتفاع النهائي متأخراً أحياناً عند فتح التطبيق
+    setInterval(function () { const c = document.getElementById('w'); if (c.clientHeight !== L.vh || root.innerWidth !== L.vw) root.dispatchEvent(new Event('resize')); }, 700);
     const cap = new Promise(function (r) { setTimeout(r, 2500); });
     return Promise.race([Promise.all([W ? W.ready : 0, document.fonts.load('300 20px "Readex Pro"', 'رجب'), document.fonts.load('500 20px "Readex Pro"', 'رجب')]), cap]).then(function () { T1 = last = clock(); root.__READY = 1; if (root.__T == null) requestAnimationFrame(loop); });
   };

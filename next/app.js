@@ -416,7 +416,7 @@
     // قوس الوقت: خمس محطات متساوية، والوقت بينها يتناسب مع المدة. السحب يحرك الشمس والسماء
     mount: function (el) {
       const jdn = now().jdn, tm = dayTimes(jdn), T = HOME.map(function (p) { return tm[p.k]; }), box = $('#dial', el), svg = $('#arc', el), cd = $('#cd', el), clamp = Live.clamp, HY = [1, 0.86, 0.6, 0, 0.6, 0.9, 1];
-      let vw = 0, top = 0, H0 = 0, bead, done, pts;
+      let vw = 0, top = 0, H0 = 0, bead, done, pts, on0 = -1;
       const X = function (u) { return vw - (28 + (vw - 56) * (u + 0.5) / 5); };
       const Y = function (u) { const x = clamp(u + 1, 0, 5.999), i = Math.floor(x), f = x - i, a = HY[Math.max(0, i - 1)], b = HY[i], c = HY[i + 1], d = HY[Math.min(6, i + 2)]; return top + H0 * (b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))); };
       const uOf = function (h) { if (h <= T[0]) return -0.5 + 0.5 * h / T[0]; for (let i = 1; i < 5; i++) if (h <= T[i]) return i - 1 + (h - T[i - 1]) / (T[i] - T[i - 1]); return 4 + 0.5 * (h - T[4]) / Math.max(0.1, 24 - T[4]); };
@@ -427,10 +427,10 @@
         for (let u = -0.5; u <= 4.501; u += 0.05) d += (d ? 'L' : 'M') + X(u).toFixed(1) + ' ' + Y(u).toFixed(1);
         svg.innerHTML = '<defs><radialGradient id="bg"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#fff" stop-opacity=".9"/><stop offset=".3" stop-color="#ffe9c4" stop-opacity=".45"/><stop offset="1" stop-color="#ffe2b0" stop-opacity="0"/></radialGradient></defs><path d="' + d + '" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="1.5"/><path class="dn" d="' + d + '" pathLength="1" stroke-dasharray="1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
           HOME.map(function (p, i) { const x = X(i).toFixed(1); return '<g class="pt"><circle cx="' + x + '" cy="' + Y(i).toFixed(1) + '" r="2.6" fill="#fff"/><text x="' + x + '" y="' + (hh - 28) + '" font-size="13">' + SHORT[p.k] + '</text><text x="' + x + '" y="' + (hh - 6) + '" font-size="17">' + clockShort(T[i]) + '</text></g>'; }).join('') + '<circle class="bd" r="22" fill="url(#bg)"/>';
-        bead = $('.bd', svg); done = $('.dn', svg); pts = $$('.pt', svg);
+        bead = $('.bd', svg); done = $('.dn', svg); pts = $$('.pt', svg); on0 = -1;
       };
       build(); this._r = build; window.addEventListener('resize', build);
-      let g = null, li = -9, txt = '', on0 = -1;
+      let g = null, li = -9, txt = '';
       box.addEventListener('pointerdown', function (e) { if (e.target.closest('.sr') || !Live.introDone()) return; try { box.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } g = { x: e.clientX, on: false }; });
       box.addEventListener('pointermove', function (e) {
         if (!g) return; if (!g.on) { if (Math.abs(e.clientX - g.x) < 7) return; g.on = true; Live.scrubStart(); vib(5); }
@@ -978,6 +978,10 @@
   /* ---------- التشغيل ---------- */
   document.addEventListener('dblclick', function (e) { e.preventDefault(); });
   $('.tabbar').innerHTML = TABS.map(function (t) { return '<button data-a="tab" data-t="' + t.k + '" aria-label="' + t.n + '">' + ic(t.i) + '</button>'; }).join('');
+  if (navigator.standalone) document.documentElement.classList.add('app');
+  // الصفحة نفسها لا تُمرَّر أبداً، إلا أثناء الكتابة
+  window.addEventListener('scroll', function () { if (window.scrollY && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || '')) window.scrollTo(0, 0); }, { passive: true });
+  document.addEventListener('focusout', function () { setTimeout(function () { window.scrollTo(0, 0); }, 60); });
   syncWorld();
   Live.start(window.WORLD_BASE || 'js/', function (cv) { const t = now(); window.Sky.draw(cv, Live.vw, Live.vh, dayTimes(t.jdn), Live.hour); }).then(function () { document.body.classList.add('up'); });
   showTab('today', false);
