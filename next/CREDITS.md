@@ -1,0 +1,2 @@
+- moon.jpg, moon-n.jpg: USGS Astrogeology and Clementine data (public domain), via Stellarium.
+- milky.jpg: Milky Way panorama by Axel Mellinger, University of Potsdam (modified: resized), http://home.arcor-online.de/axel.mellinger/
