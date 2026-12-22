@@ -36,7 +36,7 @@ Month starts and occasions are taken from the Hawza's own PDFs and checked autom
 ## Brand Commitments
 
 - Name: تقويم الهادي. App icon: moon phases around a full moon on night navy (chosen by the owner).
-- Fonts already used: Vazirmatn (UI), Amiri (dua texts).
+- Fonts already used: Readex Pro (UI), Vazirmatn (widget), Amiri (dua texts).
 - Occasion types: birth/joy, martyrdom/grief, Eid, other.
 
 ## Open Decisions

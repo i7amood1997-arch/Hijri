@@ -1,6 +1,6 @@
 // Service worker: يخزّن ملفات التطبيق ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند أي تعديل على الملفات.
-const CACHE = 'hadi-v25';
+const CACHE = 'hadi-v26';
 const FILES = [
   './',
   'index.html',
@@ -11,7 +11,12 @@ const FILES = [
   'js/events.js',
   'js/duas.js',
   'js/sky.js',
+  'js/world.js',
+  'js/scene.js',
   'js/app.js',
+  'img/moon.jpg',
+  'img/moon-n.jpg',
+  'img/milky.jpg',
   'fonts/readex-pro-arabic-wght-normal.woff2',
   'fonts/readex-pro-latin-wght-normal.woff2',
   'fonts/vazirmatn-arabic-wght-normal.woff2',

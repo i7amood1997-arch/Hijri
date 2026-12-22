@@ -1,11 +1,12 @@
 # Design: «السماء»
 
-One living sky sits behind every screen. Its color follows the day's real prayer times (night, dawn, day, dusk) and the moon shows the phase of the Hijri day.
+One living 3D world sits behind every screen. Screens are camera positions in it, and moving between them is a camera move.
 
-- The sky (`js/sky.js`) and moon are painted on canvas on the device. The time of day sets the light, not the iPhone's appearance setting.
-- Home is the bare sky: Hijri date and moon at the top, the next occasion large above the horizon, prayer times on the sea. Scrolling brings a night veil down over the lists.
-- Other screens use the same sky under a navy veil so white text stays readable at noon.
-- No cards around lists. Glass (`--glass` + `--edge`) is only for things you press: tab bar, round buttons, tiles, sheets.
-- Type: Readex Pro (UI, light weights at large sizes, 500 for occasion names), Amiri for dua texts.
-- Color comes from the sky. The only accents are occasion dots (green joy, rose grief, gold Eid) and the peach switch.
-- Calendar: every day is its own moon. Tasbih: the moon fills as you count. Qibla: a star marks the Kaaba.
+- `js/world.js`: WebGL2 renderer. Simulated atmosphere, clouds, sea, stars and the real Moon (`img/`, see `img/CREDITS.md`).
+- `js/scene.js`: camera positions (`CAM`), time of day, render loop, automatic quality. `js/sky.js` is the painted fallback without WebGL2 and draws the small moons in the month grid.
+- Light follows the real sun height for the city and prayer times, not the iPhone's appearance setting.
+- Home: drag the prayer line to move through the day; scrolling tilts the camera to the water. Month: the Moon up close, days on a ruler. Tasbih: the Moon fills with light. Qibla: a star on the horizon.
+- Lists, duas and settings use the same world, dimmed by `#veil`, so white text stays readable at noon.
+- No cards around lists. Glass is only for things you press.
+- Type: Readex Pro (UI), Amiri (dua texts). Accents: occasion dots (green joy, rose grief, gold Eid) and the peach switch.
+- Every layer is `position: absolute` with height `--H`; do not use `position: fixed` (it is shorter than the screen in an iPhone Home Screen app).
