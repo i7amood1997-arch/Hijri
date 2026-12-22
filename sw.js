@@ -1,6 +1,6 @@
 // Service worker: يخزّن ملفات التطبيق ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند أي تعديل على الملفات.
-const CACHE = 'hadi-v26';
+const CACHE = 'hadi-v27';
 const FILES = [
   './',
   'index.html',
