@@ -74,7 +74,7 @@
      vec3 al=pow(texture(uMap,uv).rgb,vec3(3.2))*3.0;vec3 tn=texture(uNrm,uv).xyz*2.-1.;vec3 E=normalize(vec3(z,0.,-m.x)+1e-4),U=cross(N,E);vec3 nn=normalize(N*max(tn.z,.2)+(E*tn.x+U*tn.y)*1.55);
      float g=dot(N,L),df=max(dot(nn,L),0.)*smoothstep(-.03,.10,g);float lit=df/(df+max(z,.12))*1.75;lit=mix(df*1.15,lit,.75);
      vec3 mc=al*lit*vec3(1.07,1.0,.91)*1.45+al*vec3(.20,.29,.52)*uEarth*(1.-smoothstep(-.1,.2,g));float cov=1.-smoothstep(1.-aa,1.+aa,mr);
-     float day=1.-uNight;vec3 under=mix(c,vec3(0.),cov*max(uNight*.985,uVeil*.90));float thr=rd.y>0.?mix(1.,open,.62*(1.-uGlow*0.)):0.;c=under+mc*cov*uMP.w*mix(.92,mix(.36,.95,uVeil),day)*(rd.y>0.?max(thr,uVeil):uVeil);}}
+     float day=1.-uNight;vec3 under=mix(c,vec3(0.),cov*max(uNight*.985,min(1.,uVeil*1.12)*.985));float thr=rd.y>0.?mix(1.,open,.62*(1.-uGlow*0.)):0.;c=under+mc*cov*uMP.w*mix(.92,mix(.36,.95,uVeil),day)*(rd.y>0.?max(thr,uVeil):uVeil);}}
    if(uBeam>.001){float a=acos(clamp(dot(normalize(rd.xz),uBeamD.xz),-1.,1.));float s=acos(clamp(dot(rd,uBeamD),-1.,1.));vec3 B=vec3(1.,.80,.46);
     if(rd.y>0.)c+=B*uBeam*(4.*exp(-s*s*32000.)+.85*exp(-s*58.)+.26*exp(-s*13.)+.30*exp(-abs(rd.y-uBeamD.y)*420.)*exp(-abs(rd.x*uBeamD.z-rd.z*uBeamD.x)*24.)+.34*exp(-abs(rd.x*uBeamD.z-rd.z*uBeamD.x)*300.)*exp(-abs(rd.y-uBeamD.y)*8.));else c+=B*uBeam*.0;
     if(rd.y<0.){float sp=exp(-a*a*mix(900.,120.,smoothstep(0.,.35,-rd.y)));c+=B*uBeam*sp*(w.r+w.g+w.b)*.0+B*uBeam*sp*(.05+.95*smoothstep(.010,.075,dot(w.rgb,vec3(.33))))*mix(.62,.34,smoothstep(0.,.4,-rd.y));}}
