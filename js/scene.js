@@ -32,6 +32,9 @@
     S.lightEl = p >= 0 && p <= 1 ? mix(S.sunEl, Math.max(tr, S.sunEl), 0.6) : tr; S.pm = clamp((h - T.dhuhr) / 1.5 + 0.5, 0, 1);
     S.drift = (((src.jdn || 0) % 7) * 24 + h) * 34;
   }
+  // ظهور القمر في شاشة اليوم: أثر خفيف نهاراً، ويزداد بالتدريج من الغروب إلى الليل
+  const MOON = [[-15, 1], [-11, 0.86], [-8, 0.66], [-5, 0.44], [-2, 0.26], [1, 0.2], [8, 0.25], [17, 0.34], [90, 0.36]];
+  function moonVis(el) { if (el <= MOON[0][0]) return 1; let i = 1; while (i < MOON.length - 1 && el > MOON[i][0]) i++; const a = MOON[i - 1], b = MOON[i]; return mix(a[1], b[1], clamp((el - a[0]) / (b[0] - a[0]), 0, 1)); }
   const DUR = 1.15;
   const L = {
     ok: false, clock: clock, clamp: clamp, mix: mix, ease: ease, cam: CAM, cur: Object.assign({}, CAM.home), name: 'home', hour: 12, live: false,
@@ -73,7 +76,7 @@
       placeSun(S, L.hour);
       W.F = C.F; S.pitch = Math.atan((Math.max(-1.1, C.hy - sy) - 0.5) / C.F); S.yaw = C.yaw + wq * L.off * R; S.cover = C.cover - 0.07 * Math.exp(-Math.pow((S.lightEl - 9) / 6, 2)) + 0.025 * Math.sin(L.hour * 1.3); S.scrim = C.scrim * (1 - clamp(sy * 2, 0, 1)); S.solid = C.solid; S.zones = [[L.name, k], [prev, 1 - k]].reduce(function (o, q) { (ZONES[q[0]] || []).forEach(function (z) { if (q[1] > 0.01) o.push([z[0] - sy, z[1] - sy, z[2], z[3], q[1]]); }); return o; }, []); S.spec = 1 - clamp(sy * 2.2, 0, 1); S.disc = C.disc * S.spec; S.mi = C.mi * S.spec; S.beam = C.beam * (0.75 + 1.25 * hh * hh);
       const base = src.phase(null); let ph = shape(base); if (wm > 0 && L.monthX != null) ph = mix(ph, shape(src.phase(L.monthX)), wm); if (wt > 0 && L.fill != null) ph = mix(ph, 0.5 * (L.fill > 0 ? 0.05 + 0.95 * L.fill : 0.025), wt); S.phase = ph;
-      S.moon.x = C.mx; S.moon.y = C.my - sy + Math.sin(t * 0.35) * 0.0016 + (1 - ip) * 0.3; S.moon.r = C.mr * (1 + pu * 0.022); S.moon.a = C.ma * ip * (texAt == null ? 0 : clamp((t - texAt) / 0.7, 0, 1)); S.moon.lx = C.lx; S.moon.ly = C.ly - sy; S.spin = (wm && L.monthX != null ? (L.monthX - src.jdn) * 0.018 * wm : 0) + Math.sin(t * 0.12) * 0.025; S.glow = 1 + pu * 1.5;
+      S.moon.x = C.mx; S.moon.y = C.my - sy + Math.sin(t * 0.35) * 0.0016 + (1 - ip) * 0.3; S.moon.r = C.mr * (1 + pu * 0.022); S.moon.a = C.ma * ip * mix(moonVis(S.lightEl), 1, clamp(C.solid / 0.8, 0, 1)) * (texAt == null ? 0 : clamp((t - texAt) / 0.7, 0, 1)); S.moon.lx = C.lx; S.moon.ly = C.ly - sy; S.spin = (wm && L.monthX != null ? (L.monthX - src.jdn) * 0.018 * wm : 0) + Math.sin(t * 0.12) * 0.025; S.glow = 1 + pu * 1.5;
       const se = t - L.shoot, au = (t % 23) / 1.1; S.shootT = se > 0 && se < 1.1 ? se / 1.1 : !wt && au < 1 && t > 6 ? au : 0; S.shoot = [L.vw / L.vh * 0.94, 0.95];
     }
     const ui = L.uiIn(), st = document.getElementById('stage'), nv = document.querySelector('.tabbar'); if (seen < 1 || ui < 1) { st.style.opacity = ui; nv.style.opacity = ui; if (ui >= 1) { seen = 1; st.style.opacity = nv.style.opacity = ''; } }

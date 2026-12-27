@@ -6,6 +6,7 @@ One living 3D world sits behind every screen. Screens are camera positions in it
 - `js/scene.js`: camera positions (`CAM`), time of day, render loop, automatic quality. `js/sky.js` is the painted fallback without WebGL2 and draws the small moons in the month grid.
 - Light follows the real sun height for the city and prayer times, not the iPhone's appearance setting. Colour by time of day is the `AM`/`PM` tables in `js/world.js` (rose dawn, golden morning, deep blue noon, golden late afternoon, orange sunset, violet dusk).
 - The sun is always on the home screen from sunrise to sunset. Its position is a composed path (`PATH` in `js/scene.js`), not its true height: it rises over the sea, sits in the empty left column at midday and sets on the Maghrib side. Occasion titles are capped at 62-66vw to keep that column free. No sun on the Qibla screen, where only the gold Qibla light may guide the eye.
+- Home moon (`MOON` in `js/scene.js`): a faint trace by day, brightening gradually from sunset to full night. Month and tasbih keep it bright, it is the content there.
 - Clouds move with the hour, so dragging the prayer line plays like a time-lapse; time slows near each prayer.
 - Pacing: 60fps while in use, 30 after 25s untouched. Quality drops only when that really helps (not in Low Power Mode).
 - Home: drag the prayer line to move through the day; scrolling tilts the camera to the water. Month: the Moon up close, days on a ruler. Tasbih: the Moon fills with light. Qibla: a star on the horizon.

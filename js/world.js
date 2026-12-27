@@ -79,7 +79,7 @@
    
    // نطاقات أفقية خلف النص: نضغط ألمع الدرجات بنعومة على كامل العرض حتى يبقى الأبيض واضحاً نهاراً، ومن غير بقع
    float zm=0.;for(int i=0;i<6;i++){if(uZa[i]<=0.)continue;zm=max(zm,uZa[i]*smoothstep(uZ[i].x-uZ[i].z,uZ[i].x,1.-u.y)*(1.-smoothstep(uZ[i].y,uZ[i].y+uZ[i].w,1.-u.y)));}
-   if(zm>0.&&mr>1.){float Y=dot(pow(c,vec3(2.2)),vec3(.2126,.7152,.0722)),t=.080;if(Y>t){float n=t+(Y-t)/(1.+(Y-t)*7.5),q=n/Y;vec3 k=c*pow(q,1./2.2);k*=mix(vec3(1.),vec3(1.10,.86,.84),smoothstep(.04,.34,c.r-c.b)*(1.-q));c=mix(c,k,zm);}
+   if(mr<=1.)zm*=1.-smoothstep(.2,.7,uMP.w);if(zm>0.){float Y=dot(pow(c,vec3(2.2)),vec3(.2126,.7152,.0722)),t=.080;if(Y>t){float n=t+(Y-t)/(1.+(Y-t)*7.5),q=n/Y;vec3 k=c*pow(q,1./2.2);k*=mix(vec3(1.),vec3(1.10,.86,.84),smoothstep(.04,.34,c.r-c.b)*(1.-q));c=mix(c,k,zm);}
     float dy=smoothstep(.035,.19,uDay)*(rd.y>0.?mix(.15,1.,smoothstep(.03,.20,rd.y)):.8),mx=max(c.r,max(c.g,c.b)),gy=1.-smoothstep(.15,.62,(mx-min(c.r,min(c.g,c.b)))/max(mx,.01));c=mix(c,vec3(dot(c,vec3(.30,.59,.11)))*vec3(.52,1.0,1.66),zm*dy*(.30+.58*gy));}
    // الشمس ولمعتها على الماء تُركّب في الآخر حتى تبقى صافية ولا يطفيها تعتيم النص
    float up=smoothstep(-.085,.012,uSun.y),lo=smoothstep(.15,.0,uSun.y);
