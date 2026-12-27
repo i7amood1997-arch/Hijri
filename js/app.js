@@ -408,7 +408,7 @@
         '</div>';
       if (f) {
         const n = f.jdn - t.jdn, tt = splitTitle(f.ev.title), same = ups.filter(function (x) { return x.jdn === f.jdn; }).slice(1);
-        html += '<button class="oc" data-a="occAt" data-j="' + f.jdn + '" data-title="' + esc(f.ev.title) + '"><span class="w">' + (n === 1 && f.ev.night ? 'الليلة' : daysRel(n)) + '</span><span class="o">' + esc(tt[0]) + '</span>' +
+        html += '<button class="oc" data-a="occAt" data-j="' + f.jdn + '" data-title="' + esc(f.ev.title) + '"><span class="w">' + (n === 1 && f.ev.night ? 'الليلة' : daysRel(n)) + '</span><span class="o' + (tt[0].length > 30 ? ' lg' : '') + '">' + esc(tt[0]) + '</span>' +
           (same.length ? '<span class="n">' + same.map(function (x) { return 'و' + esc(splitTitle(x.ev.title)[0]); }).join(' ') + '</span>' : '') + '</button>';
       }
       html += '</div><div class="dial" id="dial" role="group" aria-label="مواقيت الصلاة، اسحب لتحريك الوقت"><div class="cd" id="cd" role="status"></div><svg id="arc" aria-hidden="true"></svg><button class="sr" data-a="prayers">كل المواقيت</button></div></div><div class="below">';
@@ -424,11 +424,14 @@
       let vw = 0, top = 0, H0 = 0, bead, done, pts, on0 = -1;
       const X = function (u) { return vw - (28 + (vw - 56) * (u + 0.5) / 5); };
       const Y = function (u) { const x = clamp(u + 1, 0, 5.999), i = Math.floor(x), f = x - i, a = HY[Math.max(0, i - 1)], b = HY[i], c = HY[i + 1], d = HY[Math.min(6, i + 2)]; return top + H0 * (b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))); };
-      const uOf = function (h) { if (h <= T[0]) return -0.5 + 0.5 * h / T[0]; for (let i = 1; i < 5; i++) if (h <= T[i]) return i - 1 + (h - T[i - 1]) / (T[i] - T[i - 1]); return 4 + 0.5 * (h - T[4]) / Math.max(0.1, 24 - T[4]); };
-      const hOf = function (u) { if (u <= 0) return clamp((u + 0.5) / 0.5, 0, 1) * T[0]; if (u >= 4) return Math.min(23.99, T[4] + (u - 4) / 0.5 * (24 - T[4])); const i = Math.floor(u); return T[i] + (u - i) * (T[i + 1] - T[i]); };
+      // الوقت يتباطأ تحت الإصبع قرب كل موعد، حتى يأخذ الشروق والغروب حقهما
+      const slowAt = function (f) { return f - 0.62 * Math.sin(2 * Math.PI * f) / (2 * Math.PI); };
+      const unslow = function (g) { let a = 0, b = 1; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (slowAt(m) < g) a = m; else b = m; } return (a + b) / 2; };
+      const uOf = function (h) { if (h <= T[0]) return -0.5 + 0.5 * h / T[0]; for (let i = 1; i < 5; i++) if (h <= T[i]) return i - 1 + unslow((h - T[i - 1]) / (T[i] - T[i - 1])); return 4 + 0.5 * (h - T[4]) / Math.max(0.1, 24 - T[4]); };
+      const hOf = function (u) { if (u <= 0) return clamp((u + 0.5) / 0.5, 0, 1) * T[0]; if (u >= 4) return Math.min(23.99, T[4] + (u - 4) / 0.5 * (24 - T[4])); const i = Math.floor(u); return T[i] + slowAt(u - i) * (T[i + 1] - T[i]); };
       const uAt = function (x) { return clamp((vw - 28 - x) / (vw - 56) * 5 - 0.5, -0.5, 4.5); };
       const build = function () {
-        vw = box.clientWidth; const hh = box.clientHeight; top = Math.max(46, hh * 0.33); H0 = Math.max(18, hh - 72 - top); let d = '';
+        vw = box.clientWidth; const hh = box.clientHeight; top = hh < 118 ? 30 : Math.max(46, hh * 0.33); H0 = hh < 118 ? Math.max(8, hh - 82) : Math.max(18, hh - 72 - top); let d = '';
         for (let u = -0.5; u <= 4.501; u += 0.05) d += (d ? 'L' : 'M') + X(u).toFixed(1) + ' ' + Y(u).toFixed(1);
         svg.innerHTML = '<defs><radialGradient id="bg"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#fff" stop-opacity=".9"/><stop offset=".3" stop-color="#ffe9c4" stop-opacity=".45"/><stop offset="1" stop-color="#ffe2b0" stop-opacity="0"/></radialGradient></defs><path d="' + d + '" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="1.5"/><path class="dn" d="' + d + '" pathLength="1" stroke-dasharray="1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
           HOME.map(function (p, i) { const x = X(i).toFixed(1); return '<g class="pt"><circle cx="' + x + '" cy="' + Y(i).toFixed(1) + '" r="2.6" fill="#fff"/><text x="' + x + '" y="' + (hh - 28) + '" font-size="13">' + SHORT[p.k] + '</text><text x="' + x + '" y="' + (hh - 6) + '" font-size="17">' + clockShort(T[i]) + '</text></g>'; }).join('') + '<circle class="bd" r="22" fill="url(#bg)"/>';

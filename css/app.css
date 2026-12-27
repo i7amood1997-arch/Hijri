@@ -108,8 +108,9 @@ svg.i { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-widt
 .hd .g { margin-top: 8px; color: var(--soft); }
 .oc { display: block; width: 100%; margin: auto 0 clamp(54px, 13.500vh, 118px); text-shadow: 0 1px 16px rgba(14, 18, 60, .38); }
 .oc .w { display: block; font-weight: 400; margin-bottom: 2px; }
-.oc .o { display: block; font-size: 29px; font-weight: 500; line-height: 1.42; text-wrap: balance; }
-.oc .n { display: block; font-size: 15px; font-weight: 400; margin-top: 4px; }
+.oc .o { display: block; font-size: 29px; font-weight: 500; line-height: 1.42; text-wrap: balance; max-width: 62vw; }
+.oc .o.lg { font-size: 23px; line-height: 1.45; max-width: 66vw; }
+.oc .n { max-width: 62vw; display: block; font-size: 15px; font-weight: 400; margin-top: 4px; }
 .dial { position: absolute; inset: 67% 0 calc(max(var(--bottom) - 8px, 16px) + 78px); touch-action: pan-y; cursor: grab; }
 .dial .cd { position: absolute; top: 1.4vh; left: 0; right: 0; text-align: center; font-weight: 400; font-size: 17px; line-height: 1.5; text-shadow: 0 1px 14px rgba(8, 10, 40, .4); }
 .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -230,6 +231,7 @@ select.sel option { color: #111; }
 /* شاشات قصيرة (SE وما شابه) */
 @media (max-height: 700px) {
   .up { padding-top: calc(var(--top) + 18px); } .hd .d { font-size: 46px; line-height: 1.12; } .hd .m2 { font-size: 26px; } .hd .g { margin-top: 4px; font-size: 15px; line-height: 1.5; }
-  .oc { margin-bottom: 40px; } .oc .o { font-size: 26px; line-height: 1.36; }
+  .oc { margin-bottom: 13.5vh; } .oc .o { font-size: 26px; line-height: 1.36; } .oc .o.lg { font-size: 21px; }
   .mt { top: 50.5%; } .mt b { font-size: 36px; line-height: 1.24; } .mt span { font-size: 15px; } .mt p { margin-top: 4px; font-size: 19px; line-height: 1.36; } .mt small { font-size: 14px; }
 }
+@media (max-height: 600px) { .dial .cd { top: 0; font-size: 15px; } }
